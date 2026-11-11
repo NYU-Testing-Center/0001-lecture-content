@@ -10,6 +10,8 @@ notebooks/lecture-02-functions-print-variables-input-format.ipynb
 notebooks/lecture-13-python-object-oriented-programming.ipynb
 ```
 
+**Quiz and exam reference:** [reference/](reference/) has the Python reference that PrairieTest shows during quizzes and exams, on one page so you can study from it beforehand.
+
 ---
 
 ## 1. Getting started
