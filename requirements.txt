@@ -34,5 +34,5 @@ ipykernel
 #     pointing at Replit.
 #   * The 95 untranscribed Ed `code` slides are in-class exercises whose Ed
 #     workspaces are empty, so they contribute no imports. Re-run the scan
-#     anyway if any of them is later reclassified as a live example.
+#     anyway if any of them is later reclassified as a worked example.
 # ---------------------------------------------------------------------------

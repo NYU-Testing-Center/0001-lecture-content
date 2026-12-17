@@ -105,7 +105,7 @@ A deck is one straight sequence. There is no second direction to learn.
 [1] [2] [3] [4] [5] [6]  …
 ```
 
-That includes live examples: a 📈 `LIVE EXAMPLE` banner is followed by its steps
+That includes worked examples: a teal banner with the example's title is followed by its steps
 as ordinary slides, one per press, each showing its explanation and the code it
 describes together.
 
@@ -143,7 +143,7 @@ you can't affect anyone else.
 **Content slides** — the material itself: explanations, diagrams, formulas, and
 code you can run.
 
-**Live examples** — a teal banner marked 📈 `LIVE EXAMPLE`, followed by a worked
+**Worked examples** — a teal banner with the example's title, followed by a worked
 notebook broken into steps, one per slide. These are meant to be run: press `→`
 through them like any other slide.
 
