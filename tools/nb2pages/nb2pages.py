@@ -1,0 +1,599 @@
+#!/usr/bin/env python3
+"""Convert lecture notebooks into sequences of web pages, one code chunk per page.
+
+Each page shows the notebook's explanatory text followed by at most one code
+cell, in an editable Monaco editor with a Run button. Python runs in the browser
+with Pyodide, in a web worker so Stop can end a runaway loop; input() works
+through a small service worker (or, where there is none, by replaying the run).
+Pages are plain static HTML; Monaco and Pyodide load from a CDN, so the pages
+need an internet connection but no build step. Serve them over http(s).
+
+Usage:
+    # every lecture-*.ipynb in a folder, plus a contents page:
+    python3 tools/nb2pages/nb2pages.py notebooks web --course "CS 1: Intro to Computer Programming"
+    # ...with a link on the contents page to another course's site (repeatable):
+    python3 tools/nb2pages/nb2pages.py notebooks web --course "CS 1: ..." \
+        --see-also "CS 0479 — Data Management and Analysis=https://dma.mattzeidenberg.com/"
+    # one notebook:
+    python3 tools/nb2pages/nb2pages.py notebooks/lecture-05-....ipynb web/lecture-05
+
+Page breaks: a new page starts at every markdown cell marked as a slide, and
+whenever a second code cell would land on the current page. Markdown cells
+whose slideshow type is "skip" (the Colab badge), the deck's <style> cell and
+the Colab-only setup cell (git clone / %cd) are left out.
+
+Running a page in isolation: each Run starts from a fresh namespace and a fresh
+folder. If the code uses names (variables, functions, imports) that an earlier
+code cell defined, or a file an earlier cell created, the page also carries
+those earlier cells and runs them first without showing their output. The
+dependencies are worked out here, at build time, from the Python syntax tree.
+Data files the code opens (movies.db, tips.csv, ...) are fetched from the
+notebook folder, so the site must be served from a folder that contains both
+the web output and the notebooks (e.g. the repository root).
+"""
+import ast
+import builtins
+import html
+import json
+import os
+import re
+import shutil
+import sys
+
+import markdown
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sqlview import to_sql  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MONACO = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs"
+
+# Imports that cannot work in a browser, and what to tell the student instead.
+UNSUPPORTED = {
+    "pymongo": "This example talks to a MongoDB server, so it can't run in the browser. Run it in Colab or Codespaces.",
+    "neo4j": "This example talks to a Neo4j server, so it can't run in the browser. Run it in Colab or Codespaces.",
+    "py2neo": "This example talks to a Neo4j server, so it can't run in the browser. Run it in Colab or Codespaces.",
+    "ColabTurtlePlus": "Turtle graphics only work inside Colab, so this example can't run here. Try it in Colab or Replit.",
+    "ColabTurtle": "Turtle graphics only work inside Colab, so this example can't run here. Try it in Colab or Replit.",
+    "turtle": "Turtle graphics need a desktop window, so this example can't run here. Try it in Replit.",
+    "tkinter": "This example opens a desktop window, so it can't run in the browser.",
+    "shelve": "shelve needs a database module (dbm) that the browser version of Python doesn't include. Run this example in Colab or Codespaces.",
+    "dbm": "The browser version of Python doesn't include the dbm module. Run this example in Colab or Codespaces.",
+}
+NETWORK = re.compile(r"\burlopen\(|\brequests\.get\(")
+NETWORK_NOTE = "This example downloads a web page, which code running in the browser isn't allowed to do. Run it in Colab or Codespaces."
+DATA_EXT = r"csv|db|sqlite|sqlite3|txt|json|xml|dta|tsv|xlsx|xls|pkl|pickle|parquet|feather|npy|npz|py"
+FILE_LIT = re.compile(r"""["']([\w./-]+\.(?:%s))["']""" % DATA_EXT)
+# Slide text colors: clearly colored rather than near black, but still readable on
+# white and on the callout boxes (at least 4.5:1), and ordered so that neighbors
+# look different. Each lecture starts at a different one.
+SLIDE_COLORS = [
+    "#8a1fd1",  # violet
+    "#00737d",  # teal
+    "#c2183c",  # crimson
+    "#1a5fd0",  # blue
+    "#7a6200",  # gold
+    "#157a33",  # green
+    "#b0179a",  # magenta
+    "#0a6ea3",  # sky blue
+    "#b3400e",  # orange
+    "#5145d6",  # indigo
+    "#55720a",  # lime green
+    "#96502a",  # brown
+]
+BUILTINS = set(dir(builtins)) | {"display", "__name__", "__file__", "get_ipython"}
+
+
+def src(cell):
+    s = cell.get("source", "")
+    return "".join(s) if isinstance(s, list) else s
+
+
+def slide_type(cell):
+    return cell.get("metadata", {}).get("slideshow", {}).get("slide_type")
+
+
+def is_colab_setup(code):
+    return "google.colab" in code and ("git clone" in code or "%cd" in code)
+
+
+def heading_of(md):
+    m = re.search(r"^#{1,3}\s+(.+)$", md, re.M)
+    if m:
+        return m.group(1).strip()
+    # Callout boxes: use the bold title line inside the HTML, if any.
+    m = re.search(r"font-weight:800;color:#241c2c;[^>]*>\s*([^<]+?)\s*<", md)
+    return html.unescape(m.group(1)) if m else None
+
+
+# ---- splitting a notebook into pages -------------------------------------------
+
+def build_pages(cells):
+    pages = []
+    cur = {"md": [], "code": None}
+
+    def flush():
+        nonlocal cur
+        if cur["md"] or cur["code"] is not None:
+            pages.append(cur)
+        cur = {"md": [], "code": None}
+
+    for c in cells:
+        text = src(c)
+        if c["cell_type"] == "markdown":
+            if slide_type(c) == "skip" or text.lstrip().startswith("<style"):
+                continue
+            if slide_type(c) == "slide" or cur["code"] is not None:
+                flush()
+            cur["md"].append(text)
+        elif c["cell_type"] == "code":
+            if not text.strip() or is_colab_setup(text):
+                continue
+            if cur["code"] is not None:
+                flush()
+            cur["code"] = text.rstrip("\n")
+    flush()
+
+    last = None
+    for p in pages:
+        h = heading_of("\n".join(p["md"]))
+        if h:
+            last = h
+            p["title"], p["cont"] = h, False
+        else:
+            p["title"], p["cont"] = (last or "Code"), True
+    return pages
+
+
+# ---- what each code chunk needs ---------------------------------------------------
+
+def strip_magics(code):
+    """IPython magics and shell lines aren't Python; blank them for parsing (same as the runner)."""
+    return "\n".join(re.sub(r"^(\s*)[%!].*$", r"\1pass", line) for line in code.split("\n"))
+
+
+def root_name(node):
+    while isinstance(node, (ast.Attribute, ast.Subscript)):
+        node = node.value
+    return node.id if isinstance(node, ast.Name) else None
+
+
+def analyze(code):
+    """Names the chunk defines, mutates and uses, plus imports and file names it mentions."""
+    info = {"stores": set(), "mutates": set(), "loads": set(), "imports": set(),
+            "files": set(FILE_LIT.findall(code)), "import_only": {}}
+    try:
+        tree = ast.parse(strip_magics(code))
+    except SyntaxError:
+        info["free"] = set()
+        return info  # deliberate error demos: run as-is, no dependencies
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name):
+            (info["stores"] if isinstance(n.ctx, (ast.Store, ast.Del)) else info["loads"]).add(n.id)
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            info["stores"].add(n.name)
+        elif isinstance(n, ast.arg):
+            info["stores"].add(n.arg)
+        elif isinstance(n, ast.ExceptHandler) and n.name:
+            info["stores"].add(n.name)
+        elif isinstance(n, ast.Import):
+            for a in n.names:
+                info["stores"].add((a.asname or a.name).split(".")[0])
+                info["imports"].add(a.name.split(".")[0])
+        elif isinstance(n, ast.ImportFrom):
+            if n.module:
+                info["imports"].add(n.module.split(".")[0])
+            for a in n.names:
+                info["stores"].add(a.asname or a.name)
+        elif isinstance(n, (ast.Assign, ast.AugAssign, ast.AnnAssign)):
+            targets = n.targets if isinstance(n, ast.Assign) else [n.target]
+            for t in targets:
+                if isinstance(t, (ast.Attribute, ast.Subscript)):
+                    r = root_name(t)
+                    if r:
+                        info["mutates"].add(r)
+                        info["loads"].add(r)
+                if isinstance(n, ast.AugAssign) and isinstance(t, ast.Name):
+                    info["loads"].add(t.id)
+        elif isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Attribute):
+            # x.append(...), df.drop(..., inplace=True), model.fit(...): may change x
+            r = root_name(n.value.func.value)
+            if r:
+                info["mutates"].add(r)
+    # Names bound only by a top-level import ("import pandas as pd"): a later cell that
+    # needs pd just needs that line, not the whole cell.
+    other = set()
+    for stmt in tree.body:
+        if isinstance(stmt, (ast.Import, ast.ImportFrom)):
+            continue
+        for n in ast.walk(stmt):
+            if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+                other.add(n.id)
+            elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                other.add(n.name)
+    for stmt in tree.body:
+        if isinstance(stmt, (ast.Import, ast.ImportFrom)):
+            line = ast.get_source_segment(code, stmt)
+            for a in stmt.names:
+                nm = a.asname or (a.name.split(".")[0] if isinstance(stmt, ast.Import) else a.name)
+                if nm not in other and "*" not in nm:
+                    info["import_only"][nm] = line
+    # A name the chunk never assigns must come from an earlier cell. So must one it assigns
+    # only after using it, as in `df = df.dropna()` at the top level.
+    free = info["loads"] - info["stores"]
+    defined = set()
+    for stmt in tree.body:
+        if isinstance(stmt, (ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Expr)) and getattr(stmt, "value", None) is not None:
+            val_loads = {n.id for n in ast.walk(stmt.value) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+            val_stores = {n.id for n in ast.walk(stmt.value) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+            val_stores |= {a.arg for n in ast.walk(stmt.value) if isinstance(n, ast.Lambda) for a in n.args.args}
+            free |= val_loads - val_stores - defined
+            if isinstance(stmt, ast.AugAssign) and isinstance(stmt.target, ast.Name) and stmt.target.id not in defined:
+                free.add(stmt.target.id)
+        for n in ast.walk(stmt):
+            if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+                defined.add(n.id)
+            elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defined.add(n.name)
+            elif isinstance(n, (ast.Import, ast.ImportFrom)):
+                defined.update((a.asname or a.name).split(".")[0] for a in n.names)
+    info["free"] = free - BUILTINS
+    return info
+
+
+def creates_fresh(code, f):
+    """Does this code delete/overwrite file f before using it (so it needs no earlier state)?"""
+    q = re.escape(f)
+    return bool(re.search(r"os\.remove\(\s*[\"']%s|copyfile?\([^)]*,\s*[\"']%s|open\(\s*[\"']%s[\"']\s*,\s*[\"']w" % (q, q, q), code))
+
+
+def dependencies(chunks, nb_dir):
+    """For each chunk index, the sorted list of earlier chunk indices it needs run first."""
+    infos = [analyze(c) for c in chunks]
+    shipped = lambda f: os.path.isfile(os.path.join(nb_dir, f))
+    direct, imports = [], []
+    for i, inf in enumerate(infos):
+        need, imp = set(), []
+        for name in sorted(inf["free"]):
+            j = next((k for k in range(i - 1, -1, -1) if name in infos[k]["stores"]), None)
+            if j is None:
+                continue
+            if name in infos[j]["import_only"] and not any(name in infos[k]["mutates"] for k in range(j + 1, i)):
+                imp.append(infos[j]["import_only"][name])
+                continue
+            need.add(j)
+            need.update(k for k in range(j + 1, i) if name in infos[k]["mutates"])
+        for f in inf["files"]:
+            # A file that isn't in the notebook folder was made by an earlier cell (a scratch
+            # database, a CSV it wrote, ...): rebuild it from the last cell that touched it,
+            # unless this cell starts the file over itself.
+            if shipped(f) or creates_fresh(chunks[i], f):
+                continue
+            k = next((k for k in range(i - 1, -1, -1) if f in infos[k]["files"]), None)
+            if k is not None:
+                need.add(k)
+        direct.append(need)
+        imports.append(imp)
+    closed = []
+    for i in range(len(chunks)):
+        seen, stack = set(), list(direct[i])
+        while stack:
+            k = stack.pop()
+            if k not in seen:
+                seen.add(k)
+                stack.extend(direct[k])
+        closed.append(sorted(seen))
+    # import lines needed by the chunk or by any cell it runs first, in order, no repeats
+    lines = []
+    for i in range(len(chunks)):
+        acc = []
+        for k in closed[i] + [i]:
+            for line in imports[k]:
+                if line not in acc:
+                    acc.append(line)
+        lines.append(acc)
+    return infos, closed, lines
+
+
+# ---- HTML -----------------------------------------------------------------------
+
+def render_md(md):
+    return markdown.markdown(md, extensions=["fenced_code", "tables", "sane_lists"])
+
+
+def human_size(n):
+    return f"{n / 1e6:.0f} MB" if n >= 1e6 else f"{max(n / 1e3, 1):.0f} KB"
+
+
+def page_html(i, n, p, lecture_title, slug):
+    prev_link = f"page-{i-1:02d}.html" if i > 1 else "index.html"
+    next_link = f"page-{i+1:02d}.html" if i < n else "index.html"
+    body = "\n".join(render_md(m) for m in p["md"])
+    cont = f'<div class="cont">{html.escape(p["title"])} (continued)</div>' if p["cont"] and not p["md"] else ""
+    code_block = ""
+    if p["code"] is not None:
+        run = p["run"]
+        lines = run["code"].count("\n") + 1
+        is_sql = run.get("lang") == "sql"
+        payload = json.dumps(run).replace("</", "<\\/")
+        notes = []
+        if run.get("unsupported"):
+            notes.append(f'<div class="note warn">{html.escape(run["unsupported"])}</div>')
+        else:
+            if [x for x in run["setup"] if x["page"] != i]:
+                pages_used = sorted({s["page"] for s in run["setup"]} - {i})
+                links = ", ".join(f'<a href="page-{k:02d}.html">{k}</a>' for k in pages_used)
+                word = "page" if len(pages_used) == 1 else "pages"
+                notes.append(f'<div class="note">Run also runs the earlier code this example builds on ({word} {links}) first.</div>')
+            big = [f for f in run["files"] if f["size"] >= 2_000_000]
+            if big:
+                names = ", ".join(f'{html.escape(f["path"])} ({human_size(f["size"])})' for f in big)
+                notes.append(f'<div class="note">The first run downloads {names}.</div>')
+        run_btn = ("" if run.get("unsupported") else
+                   '<button type="button" id="run" class="run" title="Run this code (Shift+Enter)" disabled>&#9654; Run</button>\n'
+                   '    <button type="button" id="stop" class="stop" hidden>&#9632; Stop</button>\n'
+                   '    <span id="status" class="status"></span>')
+        code_block = f"""
+<section class="code">
+  <div class="code-bar">
+    <span class="lang">{"SQL" if is_sql else "Python"}</span>{f'<span class="db" title="The database this SQL runs against">{html.escape(os.path.basename(run["db"]))}</span>' if is_sql else ""}
+    {run_btn}
+    <span class="spacer"></span>
+    <label class="keys" title="Editing keys">Keys
+      <select id="keymode"><option value="vim">Vim</option><option value="emacs">Emacs</option><option value="standard">Standard</option></select>
+    </label>
+    <button type="button" id="copy">Copy to clipboard</button>
+    <button type="button" id="reset" title="Undo your edits and restore the original code">Reset</button>
+  </div>
+  <div id="editor" style="height:{min(max(lines, 4), 28) * 27 + 24}px"></div>
+  <div id="keystatus" class="keystatus" aria-live="polite"></div>
+  {"".join(notes)}
+</section>
+<div id="output" class="output" hidden>
+  <div class="term-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="term-title">Terminal &mdash; python3 main.py</span></div>
+  <div id="out" class="out"></div>
+</div>
+<script type="application/json" id="original">{payload}</script>"""
+    nav_html = (f'<nav>\n  <a class="btn" href="{prev_link}">&larr; {"Previous" if i > 1 else "Contents"}</a>\n'
+                    f'  <a class="btn primary" href="{next_link}">{"Next" if i < n else "Contents"} &rarr;</a>\n</nav>')
+    lecture_no = int((re.search(r"\d+", slug) or [0])[0])
+    color = SLIDE_COLORS[(i - 1 + 5 * lecture_no) % len(SLIDE_COLORS)]
+    nav_top = nav_html.replace("<nav>", '<nav class="top">', 1)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(p["title"])} · {html.escape(lecture_title)}</title>
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="slide" style="--slide: {color}" data-page="{slug}/{i}" data-prev="{prev_link}" data-next="{next_link}">
+<header>
+  <a class="up" href="../index.html" title="All lectures">&#8962;</a>
+  <a class="home" href="index.html">{html.escape(lecture_title)}</a>
+  <span class="count">{i} / {n}</span>
+</header>
+{nav_top}
+<main>
+{cont}
+<article class="text">
+{body}
+</article>
+{code_block}
+</main>
+{nav_html}
+<script>window.MONACO_BASE = "{MONACO}";</script>
+<script src="{MONACO}/loader.js"></script>
+<script src="../assets/pages.js"></script>
+<script src="../assets/account.js" defer></script>
+</body>
+</html>
+"""
+
+
+def lecture_index_html(pages, lecture_title, colab_url):
+    items = "\n".join(
+        f'<li><a href="page-{i:02d}.html">{html.escape(p["title"])}'
+        f'{" <span class=muted>(continued)</span>" if p["cont"] else ""}</a>'
+        f'{" <span class=tag>code</span>" if p["code"] is not None else ""}</li>'
+        for i, p in enumerate(pages, 1)
+    )
+    colab = f'<p class="muted"><a href="{colab_url}">Open the original notebook in Colab</a></p>' if colab_url else ""
+    start = '<p><a class="btn primary" href="page-01.html">Start &rarr;</a></p>' if pages else ""
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(lecture_title)}</title>
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body data-next="page-01.html" data-prev="../index.html">
+<main class="toc">
+<p class="muted"><a href="../index.html">&larr; All lectures</a></p>
+<h1>{html.escape(lecture_title)}</h1>
+{start}
+<ol>
+{items}
+</ol>
+{colab}
+</main>
+<script src="../assets/pages.js"></script>
+<script src="../assets/account.js" defer></script>
+</body>
+</html>
+"""
+
+
+def course_index_html(course, lectures, see_also=()):
+    links = " · ".join(f'<a href="{html.escape(url)}">{html.escape(label)} &rarr;</a>' for label, url in see_also)
+    see_also_html = f'<p class="see-also">Also: {links}</p>\n' if links else ""
+    items = "\n".join(
+        f'<li><a href="{slug}/index.html">{html.escape(title)}</a> '
+        f'<span class="muted">{n_pages} pages</span></li>'
+        for slug, title, n_pages in lectures
+    )
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(course)}</title>
+<link rel="stylesheet" href="assets/pages.css">
+</head>
+<body>
+<main class="toc">
+<h1>{html.escape(course)}</h1>
+<p class="muted">Lecture notes with code you can edit and run in your browser.</p>
+<ul class="lectures">
+{items}
+</ul>
+{see_also_html}</main>
+<script src="assets/account.js" defer></script>
+</body>
+</html>
+"""
+
+
+# ---- building ---------------------------------------------------------------------
+
+def lecture_title_for(nb_path):
+    base = os.path.splitext(os.path.basename(nb_path))[0]
+    num = re.match(r"lecture-(\d+)-(.*)", base)
+    title = (f"Lecture {int(num.group(1))}: " + num.group(2).replace("-", " ").capitalize()) if num else base
+    manifest = os.path.join(os.path.dirname(os.path.abspath(nb_path)), "manifest.json")
+    if os.path.exists(manifest):
+        for entry in json.load(open(manifest, encoding="utf-8")):
+            if entry.get("file") == os.path.basename(nb_path):
+                title = f"Lecture {entry['number']}: {entry['title']}"
+    return title
+
+
+def build_lecture(nb_path, out_dir):
+    nb = json.load(open(nb_path, encoding="utf-8"))
+    cells = nb["cells"]
+    nb_dir = os.path.dirname(os.path.abspath(nb_path))
+    m = re.search(r"\]\((https://colab\.research\.google\.com/[^)]+)\)", "\n".join(src(c) for c in cells))
+    colab_url = m.group(1) if m else None
+
+    pages = build_pages(cells)
+    code_pages = [k for k, p in enumerate(pages) if p["code"] is not None]
+    chunks = [pages[k]["code"] for k in code_pages]
+    infos, deps, import_lines = dependencies(chunks, nb_dir)
+    rel_nb = os.path.relpath(nb_dir, os.path.abspath(out_dir))
+
+    def files_for(idx_list):
+        out, seen = [], set()
+        for k in idx_list:
+            for f in sorted(infos[k]["files"]):
+                full = os.path.join(nb_dir, f)
+                if f not in seen and os.path.isfile(full):
+                    seen.add(f)
+                    out.append({"path": f, "url": (rel_nb + "/" + f).replace(os.sep, "/"),
+                                "size": os.path.getsize(full)})
+        return out
+
+    CONNECT = re.compile(r"""(\w+)\s*=\s*sqlite3\.connect\(\s*["']([^"']+)["']""")
+    conns = {}  # connection variables opened so far in the notebook -> database file
+    for ci, k in enumerate(code_pages):
+        sql = to_sql(chunks[ci], {c: d for c, d in conns.items() if any(
+            re.search(r"\b%s\s*=\s*sqlite3" % c, chunks[j]) for j in deps[ci])})
+        conns.update(dict(CONNECT.findall(chunks[ci])))
+        imports = set().union(*(infos[j]["imports"] for j in deps[ci] + [ci]), analyze("\n".join(import_lines[ci]))["imports"])
+        bad = next((UNSUPPORTED[x] for x in sorted(imports) if x in UNSUPPORTED), None)
+        if not bad and NETWORK.search(chunks[ci]):
+            bad = NETWORK_NOTE
+        pages[k]["run"] = {
+            "code": chunks[ci],
+            "setup": ([{"page": code_pages[ci] + 1, "code": "\n".join(import_lines[ci])}] if import_lines[ci] else [])
+                     + [{"page": code_pages[j] + 1, "code": chunks[j]} for j in deps[ci]],
+            "files": files_for(deps[ci] + [ci]),
+            "unsupported": bad,
+        }
+        if sql and not bad:
+            # Only plumbing around SQL: show and run the SQL itself.
+            pages[k]["run"].update({"lang": "sql", "code": sql["sql"], "python": chunks[ci],
+                                    "prelude": sql["prelude"], "conn": sql["conn"], "db": sql["db"]})
+            # Show the real database, not the scratch copy the notebook makes of it.
+            orig = re.search(r"""copy(?:file)?\(\s*["']([^"']+)["']\s*,\s*["']%s["']""" % re.escape(sql["db"]),
+                            sql["prelude"] + "\n" + "\n".join(chunks[j] for j in deps[ci]))
+            if orig:
+                pages[k]["run"]["db"] = orig.group(1)
+
+    title = lecture_title_for(nb_path)
+    os.makedirs(out_dir, exist_ok=True)
+    for f in os.listdir(out_dir):
+        if re.match(r"page-\d+\.html$", f):
+            os.remove(os.path.join(out_dir, f))
+    slug = os.path.basename(os.path.normpath(out_dir))
+    for i, p in enumerate(pages, 1):
+        with open(os.path.join(out_dir, f"page-{i:02d}.html"), "w", encoding="utf-8") as fh:
+            fh.write(page_html(i, len(pages), p, title, slug))
+    with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as fh:
+        fh.write(lecture_index_html(pages, title, colab_url))
+
+    n_cells = sum(1 for c in cells if c["cell_type"] == "code" and src(c).strip() and not is_colab_setup(src(c)))
+    assert len(code_pages) == n_cells, "every code cell should land on exactly one page"
+    stats = {
+        "pages": len(pages), "code": len(code_pages),
+        "with_setup": sum(1 for d in deps if d),
+        "sql": sum(1 for k in code_pages if pages[k]["run"].get("lang") == "sql"),
+        "unsupported": sum(1 for k in code_pages if pages[k]["run"]["unsupported"]),
+    }
+    return title, stats
+
+
+def copy_assets(web_root, needs_cal_housing=False):
+    assets = os.path.join(web_root, "assets")
+    os.makedirs(assets, exist_ok=True)
+    # sklearn's fetch_california_housing() can't download inside a browser; the runner
+    # serves it this cached copy instead (from scikit-learn's local data folder).
+    cached = os.path.expanduser("~/scikit_learn_data/cal_housing_py3.pkz")
+    if needs_cal_housing and os.path.isfile(cached):
+        os.makedirs(os.path.join(assets, "data"), exist_ok=True)
+        shutil.copy(cached, os.path.join(assets, "data", "cal_housing_py3.pkz"))
+    for name in ("pages.css", "pages.js", "runner.js", "account.js"):
+        shutil.copy(os.path.join(HERE, name), os.path.join(assets, name))
+    # The service worker must sit above the lecture folders so its scope covers them.
+    shutil.copy(os.path.join(HERE, "nb2pages-sw.js"), os.path.join(web_root, "nb2pages-sw.js"))
+
+
+def main():
+    args = sys.argv[1:]
+    course = "Lectures"
+    if "--course" in args:
+        i = args.index("--course")
+        course = args[i + 1]
+        del args[i:i + 2]
+    see_also = []
+    while "--see-also" in args:
+        i = args.index("--see-also")
+        label, _, url = args[i + 1].rpartition("=")
+        if not label or not url:
+            sys.exit('--see-also needs "Label=URL"')
+        see_also.append((label, url))
+        del args[i:i + 2]
+    if len(args) != 2:
+        sys.exit(__doc__)
+    source, out = args
+    if os.path.isdir(source):
+        lectures = []
+        for f in sorted(os.listdir(source)):
+            if re.match(r"lecture-\d+.*\.ipynb$", f):
+                slug = "lecture-" + re.match(r"lecture-(\d+)", f).group(1)
+                title, st = build_lecture(os.path.join(source, f), os.path.join(out, slug))
+                lectures.append((slug, title, st["pages"]))
+                print(f"{slug}: {st['pages']} pages, {st['code']} code, {st['sql']} as SQL"
+                      f" ({st['with_setup']} reuse earlier code, {st['unsupported']} can't run in a browser)")
+        with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as fh:
+            fh.write(course_index_html(course, lectures, see_also))
+        nbs = [open(os.path.join(source, f), encoding="utf-8").read() for f in os.listdir(source) if f.endswith(".ipynb")]
+        copy_assets(out, any("fetch_california_housing" in t for t in nbs))
+    else:
+        title, st = build_lecture(source, out)
+        copy_assets(os.path.dirname(os.path.normpath(out)), "fetch_california_housing" in open(source, encoding="utf-8").read())
+        print(f"{title}: {st}")
+
+
+if __name__ == "__main__":
+    main()

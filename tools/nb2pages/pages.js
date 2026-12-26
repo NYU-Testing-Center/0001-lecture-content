@@ -1,0 +1,379 @@
+// Shared script for the one-chunk-per-page lecture site.
+(function () {
+  var body = document.body;
+
+  // Arrow keys / Page Up / Page Down move between pages, except while typing in the editor.
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var t = e.target;
+    if (t && (t.closest && t.closest("#editor") || /INPUT|TEXTAREA|SELECT/.test(t.tagName))) return;
+    if ((e.key === "ArrowRight" || e.key === "PageDown") && body.dataset.next) location.href = body.dataset.next;
+    if ((e.key === "ArrowLeft" || e.key === "PageUp") && body.dataset.prev) location.href = body.dataset.prev;
+  });
+
+  var host = document.getElementById("editor");
+  if (!host || !window.require) return;
+
+  var payload = JSON.parse(document.getElementById("original").textContent);
+  var original = payload.code;
+  var isSQL = payload.lang === "sql";
+  var key = "nb2pages:" + body.dataset.page + (isSQL ? ":sql" : "");
+  var saved = null;
+  try { saved = localStorage.getItem(key); } catch (e) {}
+
+  // Monaco's web workers must come from the same origin; this shim loads them from the CDN.
+  window.MonacoEnvironment = {
+    getWorkerUrl: function () {
+      var src = "self.MonacoEnvironment={baseUrl:'" + window.MONACO_BASE + "/../'};" +
+                "importScripts('" + window.MONACO_BASE + "/base/worker/workerMain.js');";
+      return "data:text/javascript;charset=utf-8," + encodeURIComponent(src);
+    }
+  };
+
+  require.config({ paths: {
+    vs: window.MONACO_BASE,
+    "monaco-vim": "https://cdn.jsdelivr.net/npm/monaco-vim@0.4.2/dist/monaco-vim",
+    "monaco-emacs": "https://cdn.jsdelivr.net/npm/monaco-emacs@0.3.0/dist/monaco-emacs"
+  } });
+  require(["vs/editor/editor.main"], function () {
+    var editor = monaco.editor.create(host, {
+      value: saved !== null ? saved : original,
+      language: isSQL ? "sql" : "python",
+      theme: "vs",
+      fontSize: 18,
+      lineHeight: 27,
+      tabSize: 4,
+      insertSpaces: true,
+      minimap: { enabled: false },
+      scrollBeyondLastLine: false,
+      automaticLayout: true,
+      renderLineHighlight: "line",
+      padding: { top: 12, bottom: 12 },
+      fontFamily: "Menlo, Consolas, 'DejaVu Sans Mono', monospace"
+    });
+
+    // Grow the editor with its content (up to 70% of the window), so short snippets stay short.
+    function fit() {
+      var h = Math.min(editor.getContentHeight(), Math.round(window.innerHeight * 0.7));
+      host.style.height = Math.max(h, 4 * 27 + 24) + "px";
+      editor.layout();
+    }
+    editor.onDidContentSizeChange(fit);
+    fit();
+
+    var resetBtn = document.getElementById("reset");
+    function markEdited() {
+      var edited = editor.getValue() !== original;
+      resetBtn.disabled = !edited;
+      host.classList.toggle("edited", edited);
+    }
+    editor.onDidChangeModelContent(function () {
+      try {
+        if (editor.getValue() === original) localStorage.removeItem(key);
+        else localStorage.setItem(key, editor.getValue());
+      } catch (e) {}
+      markEdited();
+    });
+    markEdited();
+
+    resetBtn.addEventListener("click", function () {
+      editor.setValue(original);
+      editor.focus();
+    });
+
+    var copyBtn = document.getElementById("copy");
+    copyBtn.addEventListener("click", function () {
+      navigator.clipboard.writeText(editor.getValue()).then(function () {
+        copyBtn.textContent = "Copied";
+        setTimeout(function () { copyBtn.textContent = "Copy to clipboard"; }, 1200);
+      });
+    });
+
+    // Editing keys: Vim by default; the "Keys" menu switches to Emacs or standard
+    // editing, and the choice is remembered on every page.
+    var keySelect = document.getElementById("keymode");
+    var keyStatus = document.getElementById("keystatus");
+    var keyMode = null;
+    function setKeys(mode) {
+      if (keyMode) { keyMode.dispose(); keyMode = null; }
+      keyStatus.textContent = "";
+      keyStatus.hidden = mode === "standard";
+      try { localStorage.setItem("nb2pages:keymode", mode); } catch (e) {}
+      if (mode === "vim") {
+        require(["monaco-vim"], function (MonacoVim) {
+          if (keySelect.value === "vim" && !keyMode) keyMode = MonacoVim.initVimMode(editor, keyStatus);
+        });
+      } else if (mode === "emacs") {
+        require(["monaco-emacs"], function (MonacoEmacs) {
+          if (keySelect.value !== "emacs" || keyMode) return;
+          keyMode = new MonacoEmacs.EmacsExtension(editor);
+          keyMode.onDidMarkChange(function (on) { keyStatus.textContent = on ? "Mark set" : ""; });
+          keyMode.onDidChangeKey(function (k) { keyStatus.textContent = k; });
+          keyMode.start();
+        });
+      }
+    }
+    var mode = "vim";
+    try { mode = localStorage.getItem("nb2pages:keymode") || "vim"; } catch (e) {}
+    if (!/^(vim|emacs|standard)$/.test(mode)) mode = "vim";
+    keySelect.value = mode;
+    keySelect.addEventListener("change", function () { setKeys(keySelect.value); editor.focus(); });
+    setKeys(mode);
+
+    // Shift+Enter or Cmd/Ctrl+Enter runs the code, as in Colab and Jupyter.
+    // Caught in the capture phase so Vim/Emacs key handling never sees these keys.
+    host.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && (e.shiftKey || e.ctrlKey || e.metaKey) && !e.altKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        runner.run(editor.getValue());
+      }
+    }, true);
+    if (runBtn) runBtn.addEventListener("click", function () { runner.run(editor.getValue()); });
+
+    function idleTerminal() {
+      if (!runBtn) return;
+      if (runner.busy || (outputBox.hidden === false && !outputBox.classList.contains("idle"))) return;
+      if (!isSQL && usesInput(editor.getValue())) {
+        out.textContent = "";
+        outputBox.hidden = false;
+        outputBox.classList.add("idle");
+        setTerminal(true);
+        promptLine("");
+        write("press \u25B6 Run (or Shift+Enter) to start the program", "hint");
+      } else if (outputBox.classList.contains("idle")) {
+        outputBox.hidden = true;
+        outputBox.classList.remove("idle");
+      }
+    }
+    idleTerminal();
+    editor.onDidChangeModelContent(idleTerminal);
+  });
+
+  // ---- Running Python (Pyodide in a web worker) ---------------------------------
+  var runBtn = document.getElementById("run");
+  var stopBtn = document.getElementById("stop");
+  var statusEl = document.getElementById("status");
+  var outputBox = document.getElementById("output");
+  var out = document.getElementById("out");
+  var MAX_OUT = 200000; // characters kept in the console before truncating
+
+  // The service worker answers input() requests; it lives one folder up (the site root).
+  var swBase = new URL("../", location.href);
+  var stdinUrl = null;
+  var swReady = Promise.resolve();
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    swReady = navigator.serviceWorker.register(new URL("nb2pages-sw.js", swBase).href, { scope: swBase.href })
+      .then(function () {
+        if (navigator.serviceWorker.controller) return;
+        return new Promise(function (resolve) {
+          navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+          setTimeout(resolve, 3000);
+        });
+      })
+      .then(function () {
+        if (navigator.serviceWorker.controller) stdinUrl = new URL("__nb2pages_stdin__", swBase).href;
+      })
+      .catch(function () {});
+  }
+
+  // Programs that call input() run in a terminal-style window, so it's clear the student types there.
+  function usesInput(code) { return /(^|[^\w.])input\s*\(/.test(code); }
+  var terminal = false;
+  function setTerminal(on) {
+    terminal = on;
+    outputBox.classList.toggle("terminal", on);
+  }
+  function promptLine(text) {
+    write("$ ", "ps1");
+    if (text) write(text, "cmd");
+  }
+  // Clicking anywhere in the terminal puts the cursor in the waiting input.
+  outputBox.addEventListener("click", function () {
+    var f = out.querySelector("input.stdin");
+    if (f && window.getSelection().isCollapsed) f.focus();
+  });
+
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = "status" + (cls ? " " + cls : "");
+  }
+
+  // pandas tables (display(df)) and matplotlib figures
+  function rich(m) {
+    var box = document.createElement("div");
+    box.className = m.type === "html" && /^<div class="sql(ok|err)"/.test(m.html) ? "plain" : "rich";
+    if (m.type === "html") box.innerHTML = m.html;
+    else { var img = document.createElement("img"); img.src = "data:image/png;base64," + m.png; img.alt = "Plot"; box.appendChild(img); }
+    out.appendChild(box);
+    if (!isSQL) outputBox.scrollTop = outputBox.scrollHeight;
+  }
+
+  function write(text, cls) {
+    if (out.textContent.length > MAX_OUT) return;
+    var span = document.createElement("span");
+    if (cls) span.className = cls;
+    var room = MAX_OUT - out.textContent.length;
+    span.textContent = text.length > room ? text.slice(0, room) + "\n… output truncated …\n" : text;
+    out.appendChild(span);
+    if (!isSQL) outputBox.scrollTop = outputBox.scrollHeight;
+  }
+
+  var runner = {
+    worker: null,
+    code: "",
+    answers: [],   // replay fallback: answers given so far in this run
+    seed: 0,
+    richCount: 0,  // tables/figures shown so far (replay skips these too)
+    progLen: 0,    // characters of program output shown so far (not counting echoed input)
+    loaded: false,
+    busy: false,
+    pendingInput: null,
+
+    start: function () {
+      var self = this;
+      this.loaded = false;
+      this.worker = new Worker(new URL("../assets/runner.js", location.href));
+      this.worker.onmessage = function (e) { self.onMessage(e.data); };
+      this.worker.onerror = function (e) {
+        setStatus("Python failed to load (are you online?)", "err");
+        runBtn.disabled = false;
+        e.preventDefault && e.preventDefault();
+      };
+      setStatus(isSQL ? "Loading SQLite…" : "Loading Python…");
+    },
+
+    onMessage: function (m) {
+      if (m.type === "ready") {
+        this.loaded = true;
+        runBtn.disabled = false;
+        if (!this.busy) setStatus("");
+        else setStatus("Running…", "busy");
+      } else if (m.type === "status") {
+        if (this.busy && !this.pendingInput) setStatus(m.text, "busy");
+      } else if (m.type === "out") {
+        this.progLen += m.text.length;
+        write(m.text);
+      } else if (m.type === "html" || m.type === "img") {
+        this.richCount++;
+        rich(m);
+      } else if (m.type === "setup-error") {
+        write("(The earlier code on page " + m.page + " that this example builds on raised an error:\n" +
+              m.error.replace(/\n?$/, "\n") + ")\n", "err");
+      } else if (m.type === "input") {
+        this.askInput(m.id);
+      } else if (m.type === "need-input") {
+        this.askInput(null);
+      } else if (m.type === "done") {
+        this.finish(m.ok ? null : m.error, m.ms, m.sqlErrors);
+      }
+    },
+
+    run: function (code) {
+      if (!runBtn || this.busy) return;
+      var self = this;
+      if (!this.worker) this.start();
+      this.busy = true;
+      this.code = code;
+      this.answers = [];
+      this.progLen = 0;
+      this.richCount = 0;
+      this.seed = Math.floor(Math.random() * 2147483647);
+      out.textContent = "";
+      outputBox.hidden = false;
+      outputBox.classList.remove("idle");
+      setTerminal(!isSQL && usesInput(code));
+      if (terminal) { promptLine("python3 main.py\n"); this.progLen = 0; }
+      runBtn.disabled = true;
+      stopBtn.hidden = false;
+      setStatus(this.loaded ? "Running…" : (isSQL ? "Loading SQLite…" : "Loading Python…"), "busy");
+      swReady.then(function () { self.send(); });
+    },
+
+    send: function () {
+      this.worker.postMessage({
+        type: "run", code: this.code, stdinUrl: stdinUrl,
+        answers: this.answers, seed: this.seed, skip: this.progLen, skipRich: this.richCount,
+        setup: payload.setup || [],
+        lang: payload.lang || "python", prelude: payload.prelude || "", conn: payload.conn || null,
+        files: (payload.files || []).map(function (f) { return { path: f.path, url: new URL(f.url, location.href).href }; })
+      });
+    },
+
+    askInput: function (id) {
+      var self = this;
+      var field = document.createElement("input");
+      field.type = "text";
+      field.className = "stdin";
+      field.autocomplete = "off";
+      field.spellcheck = false;
+      field.addEventListener("input", function () { field.style.width = Math.max(field.value.length + 1, 2) + "ch"; });
+      field.setAttribute("aria-label", "Input for the program");
+      field.size = 24;
+      out.appendChild(field);
+      field.focus({ preventScroll: true });
+      if (!isSQL) outputBox.scrollTop = outputBox.scrollHeight;
+      setStatus("Waiting for input…", "busy");
+      this.pendingInput = id || "replay";
+      field.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        var value = field.value;
+        field.remove();
+        write(value + "\n", "echo");
+        self.pendingInput = null;
+        setStatus("Running…", "busy");
+        if (id && id !== "replay") {
+          navigator.serviceWorker.controller.postMessage({ id: id, value: value });
+        } else {
+          // Replay fallback: run again from the top with every answer so far.
+          self.answers.push(value);
+          self.send();
+        }
+      });
+    },
+
+    finish: function (error, ms, sqlErrors) {
+      this.busy = false;
+      runBtn.disabled = false;
+      stopBtn.hidden = true;
+      if (error) {
+        write(error.replace(/\n?$/, "\n"), "err");
+        setStatus("Error", "err");
+      } else {
+        if (terminal) {
+          if (out.textContent && !/\n$/.test(out.textContent)) write("\n");
+          promptLine("");
+          write(" ", "cursor");
+        } else if (!out.textContent && !out.querySelector(".rich, .plain")) write("(no output)\n", "muted");
+        var took = "Done in " + (ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s");
+        if (sqlErrors) setStatus(took + " \u00b7 " + sqlErrors + (sqlErrors === 1 ? " statement failed" : " statements failed"), "err");
+        else setStatus(took, "ok");
+      }
+    },
+
+    stop: function () {
+      if (!this.busy) return;
+      if (this.pendingInput && navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ id: this.pendingInput, cancel: true });
+      }
+      var field = out.querySelector("input.stdin");
+      if (field) field.remove();
+      this.pendingInput = null;
+      this.worker.terminate();
+      this.worker = null;
+      this.busy = false;
+      write(terminal ? "^C\n" : "\n■ Stopped.\n", "err");
+      if (terminal) { promptLine(""); write(" ", "cursor"); }
+      stopBtn.hidden = true;
+      setStatus("Stopped", "err");
+      this.start(); // get a fresh Python ready for the next run
+    }
+  };
+
+  if (!runBtn) return; // examples that can't run in a browser (MongoDB, turtle graphics, ...)
+  stopBtn.addEventListener("click", function () { runner.stop(); });
+  // Start loading Python in the background so the first Run is quick.
+  // (The browser caches Pyodide after the first page, so later pages load faster.)
+  runner.start();
+})();
