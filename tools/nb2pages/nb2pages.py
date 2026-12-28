@@ -145,6 +145,49 @@ def build_pages(cells):
     return pages
 
 
+# ---- when each slide starts -------------------------------------------------------
+
+# Minutes, fitted to how long the Fall 2026 classes took per lecture (DMA and CS 1 class log).
+# They are averages, so a single slide can easily be off by a few minutes.
+MIN_PER_SLIDE = 0.87
+MIN_PER_100_WORDS = 2.87
+MIN_PER_EXERCISE = 7.5   # when the slide doesn't say how long the exercise takes
+EXERCISE_LINK = re.compile(r"/assessment/\d+#(\d+)")
+EXERCISE_ROW = re.compile(r"^\|.*/assessment/\d+#(\d+).*\|\s*(\d+)\s*\|\s*$", re.M)
+
+
+def slide_minutes(pages):
+    """Estimated length of each page, in minutes.
+
+    An exercise page takes the time it states ("*3 minutes*"). A table that lists exercises
+    takes the sum of its Minutes column, without the exercises that have a page of their own.
+    """
+    texts = ["\n".join(p["md"]) for p in pages]
+    rows = [dict(EXERCISE_ROW.findall(t)) for t in texts]
+    listed = {k: int(m) for row in rows for k, m in row.items()}
+    own_page = {k for t, row in zip(texts, rows) if not row for k in EXERCISE_LINK.findall(t)}
+    minutes = []
+    for text, row in zip(texts, rows):
+        here = set(EXERCISE_LINK.findall(text))
+        stated = re.search(r"^\*(\d+) minutes?\*\s*$", text, re.M)
+        if row:
+            minutes.append(1 + sum(int(m) for k, m in row.items() if k not in own_page))
+        elif here and stated:
+            minutes.append(int(stated.group(1)))
+        elif here:
+            minutes.append(sum(listed.get(k, MIN_PER_EXERCISE) for k in here))
+        else:
+            words = len(re.sub(r"<[^>]+>|https?://\S+|[|#*`:-]+", " ", text).split())
+            minutes.append(MIN_PER_SLIDE + MIN_PER_100_WORDS * words / 100)
+    return minutes
+
+
+def clock(minutes):
+    """67.2 -> '1 hr 7 min'"""
+    h, m = divmod(round(minutes), 60)
+    return " ".join(x for x in (f"{h} hr" if h else "", f"{m} min" if m or not h else "") if x)
+
+
 # ---- what each code chunk needs ---------------------------------------------------
 
 def strip_magics(code):
@@ -371,6 +414,7 @@ def page_html(i, n, p, lecture_title, slug):
 <header>
   <a class="up" href="../index.html" title="All lectures">&#8962;</a>
   <a class="home" href="index.html">{html.escape(lecture_title)}</a>
+  <span class="start" title="Estimated time from the start of the lecture">&asymp; {clock(p["start"])} in</span>
   <span class="count">{i} / {n}</span>
 </header>
 {nav_top}
@@ -386,6 +430,7 @@ def page_html(i, n, p, lecture_title, slug):
 <script src="{MONACO}/loader.js"></script>
 <script src="../assets/pages.js"></script>
 <script src="../assets/account.js" defer></script>
+<script src="../assets/solutions.js" defer></script>
 </body>
 </html>
 """
@@ -395,7 +440,8 @@ def lecture_index_html(pages, lecture_title, colab_url):
     items = "\n".join(
         f'<li><a href="page-{i:02d}.html">{html.escape(p["title"])}'
         f'{" <span class=muted>(continued)</span>" if p["cont"] else ""}</a>'
-        f'{" <span class=tag>code</span>" if p["code"] is not None else ""}</li>'
+        f'{" <span class=tag>code</span>" if p["code"] is not None else ""}'
+        f' <span class=at>{clock(p["start"])}</span></li>'
         for i, p in enumerate(pages, 1)
     )
     colab = f'<p class="muted"><a href="{colab_url}">Open the original notebook in Colab</a></p>' if colab_url else ""
@@ -413,6 +459,7 @@ def lecture_index_html(pages, lecture_title, colab_url):
 <p class="muted"><a href="../index.html">&larr; All lectures</a></p>
 <h1>{html.escape(lecture_title)}</h1>
 {start}
+<p class="muted times">The time next to each slide is a rough estimate of when it starts, counted from the start of the lecture.</p>
 <ol>
 {items}
 </ol>
@@ -477,6 +524,10 @@ def build_lecture(nb_path, out_dir):
     colab_url = m.group(1) if m else None
 
     pages = build_pages(cells)
+    elapsed = 0
+    for p, m in zip(pages, slide_minutes(pages)):
+        p["start"] = elapsed
+        elapsed += m
     code_pages = [k for k, p in enumerate(pages) if p["code"] is not None]
     chunks = [pages[k]["code"] for k in code_pages]
     infos, deps, import_lines = dependencies(chunks, nb_dir)
@@ -552,7 +603,7 @@ def copy_assets(web_root, needs_cal_housing=False):
     if needs_cal_housing and os.path.isfile(cached):
         os.makedirs(os.path.join(assets, "data"), exist_ok=True)
         shutil.copy(cached, os.path.join(assets, "data", "cal_housing_py3.pkz"))
-    for name in ("pages.css", "pages.js", "runner.js", "account.js"):
+    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js"):
         shutil.copy(os.path.join(HERE, name), os.path.join(assets, name))
     # The service worker must sit above the lecture folders so its scope covers them.
     shutil.copy(os.path.join(HERE, "nb2pages-sw.js"), os.path.join(web_root, "nb2pages-sw.js"))

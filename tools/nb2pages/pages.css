@@ -27,7 +27,8 @@ header {
 }
 header .up { color: #fff; text-decoration: none; font-size: 1.3em; line-height: 1; }
 header .home { color: #fff; text-decoration: none; font-weight: 700; }
-header .count { margin-left: auto; opacity: 0.85; font-variant-numeric: tabular-nums; }
+header .count { opacity: 0.85; font-variant-numeric: tabular-nums; white-space: nowrap; }
+header .start { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 main {
   flex: 1;
@@ -218,3 +219,14 @@ nav.top { padding: 0.9em 1.4em 0; }
 .slide .btn { border-color: var(--slide); color: var(--slide); }
 .slide .btn.primary { background: var(--slide); color: #fff; }
 .slide .btn:hover { background: var(--slide); color: #fff; filter: brightness(0.8); }
+
+/* Estimated start times on the contents page */
+.toc .times { font-size: 0.8em; }
+.toc li .at { color: var(--muted); font-size: 0.75em; margin-left: 0.5em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Exercise solutions: the server sends them only to the instructor (solutions.js) */
+.solution { margin: 1em 0; border: 1px dashed var(--slide, var(--violet)); border-radius: 8px; padding: 0.5em 0.9em; }
+.solution summary { cursor: pointer; font-weight: 700; font-size: 0.85em; color: var(--slide, var(--violet)); }
+.solution summary span { font-weight: 400; }
+.solution pre { background: #f6f4f8; border-radius: 6px; margin: 0.6em 0; }
+.solution pre code { display: block; background: none; padding: 0.7em 0.9em; overflow-x: auto; font: 16px/1.45 Menlo, Consolas, monospace; color: var(--ink); }
