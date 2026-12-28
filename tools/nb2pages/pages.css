@@ -261,3 +261,40 @@ ul.meetings li { margin: 0.1em 0; }
 @media (max-width: 40em) { .toc .timeline li { grid-template-columns: 1fr; } .toc .timeline .when br { display: none; } .toc .timeline .when .sec { margin-right: 0.6em; } }
 .toc .contact { margin: 0 0 0.8em; font-size: 0.9em; }
 .toc .contact .assistants { list-style: none; margin: 0.1em 0 0; padding: 0; }
+
+/* Cypher boxes, the graphs they draw, and the Neo4j switch (graph.js) */
+.cypher { margin: 1em 0 1.2em; border: 1px solid #e4dcec; border-radius: 10px; overflow: hidden; }
+.cypher .code-bar { margin: 0; border-radius: 0; }
+.cypher textarea { display: block; box-sizing: border-box; width: 100%; padding: 12px 14px; border: 0; resize: none; overflow: hidden;
+  font: 17px/1.5 Menlo, Consolas, "DejaVu Sans Mono", monospace; color: #241c2c; background: #fff; white-space: pre-wrap; }
+.cypher textarea:focus { outline: 2px solid var(--slide, var(--violet)); outline-offset: -2px; }
+.cypher-out:not(:empty) { border-top: 1px solid #e4dcec; padding: 10px 14px; }
+.cypher-out .rows { max-height: 50vh; overflow: auto; }
+.cypher-out table { margin: 0.2em 0; }
+.cypher-out td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.cypher-out td.null { color: #857d91; }
+.cypher-out summary { cursor: pointer; font-size: 0.8em; font-weight: 600; }
+.cypher-error { color: #a3123a; font: 16px/1.5 Menlo, Consolas, monospace; white-space: pre-wrap; }
+.changes { font-size: 0.85em; font-weight: 600; margin: 0.2em 0; }
+.graph svg { display: block; width: 100%; height: auto; max-height: 68vh; touch-action: pan-y; }
+.graph .node { cursor: grab; touch-action: none; }
+.graph .node:hover circle { stroke: #241c2c; stroke-width: 2.5; }
+.graph .rel:hover line:first-child { stroke-width: 3.5; }
+.graph text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; user-select: none; pointer-events: none; }
+.graph .rel text { paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.graph-legend { display: flex; flex-wrap: wrap; gap: 0.3em 1.2em; font-size: 0.75em; font-weight: 600; }
+.graph-legend i { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; margin-right: 0.4em; vertical-align: -0.05em; }
+.graph-info { font-size: 0.75em; color: #5d5569; min-height: 1.5em; overflow-wrap: anywhere; }
+.neo { margin: 1.2em 0; padding: 1.1em 1.3em; border: 1px solid #e4dcec; border-radius: 12px; }
+.neo-row { display: flex; align-items: center; gap: 0.9em; }
+.neo-state { font-weight: 700; font-size: 1.1em; }
+.neo-detail { margin: 0.5em 0 0; font-size: 0.85em; }
+.neo-detail:empty { display: none; }
+.neo-switch { flex: none; width: 76px; height: 42px; padding: 0; border: 0; border-radius: 21px; background: #857d91; cursor: pointer; position: relative; transition: background 0.2s; }
+.neo-switch i { position: absolute; top: 4px; left: 4px; width: 34px; height: 34px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
+.neo-switch[aria-checked="true"] { background: #1c7a3d; }
+.neo-switch[aria-checked="true"] i { transform: translateX(34px); }
+.neo-switch.wait { background: #a85d00; }
+.neo-switch:disabled { cursor: default; opacity: 0.65; }
+.neo-switch:focus-visible { outline: 3px solid var(--slide, var(--violet)); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .neo-switch, .neo-switch i { transition: none; } }

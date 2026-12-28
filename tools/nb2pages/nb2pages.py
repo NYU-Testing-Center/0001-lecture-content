@@ -462,6 +462,7 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
 <script src="../assets/pages.js"></script>
 <script src="../assets/account.js" defer></script>
 <script src="../assets/solutions.js" defer></script>
+{'<script src="../assets/graph.js" defer></script>' if 'class="language-cypher"' in body or 'data-neo4j=' in body else ''}
 </body>
 </html>
 """
@@ -778,7 +779,7 @@ def build_lecture(nb_path, out_dir):
     return title, stats
 
 
-def copy_assets(web_root, needs_cal_housing=False):
+def copy_assets(web_root, needs_cal_housing=False, source=""):
     assets = os.path.join(web_root, "assets")
     os.makedirs(assets, exist_ok=True)
     # sklearn's fetch_california_housing() can't download inside a browser; the runner
@@ -787,8 +788,12 @@ def copy_assets(web_root, needs_cal_housing=False):
     if needs_cal_housing and os.path.isfile(cached):
         os.makedirs(os.path.join(assets, "data"), exist_ok=True)
         shutil.copy(cached, os.path.join(assets, "data", "cal_housing_py3.pkz"))
-    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js"):
+    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js"):
         shutil.copy(os.path.join(HERE, name), os.path.join(assets, name))
+    # Answers to the Cypher queries on the slides, shown while the Neo4j server is off (graph.js)
+    answers = os.path.join(source if os.path.isdir(source) else os.path.dirname(source), "neo4j-saved.json")
+    if os.path.exists(answers):
+        shutil.copy(answers, os.path.join(assets, "neo4j-saved.json"))
     # The service worker must sit above the lecture folders so its scope covers them.
     shutil.copy(os.path.join(HERE, "nb2pages-sw.js"), os.path.join(web_root, "nb2pages-sw.js"))
 
@@ -838,10 +843,10 @@ def main():
             if re.fullmatch(r"(lecture|reading)-\d+", d) and d not in wanted:
                 shutil.rmtree(os.path.join(out, d))  # a lecture that no longer exists
         nbs = [open(os.path.join(source, f), encoding="utf-8").read() for f in os.listdir(source) if f.endswith(".ipynb")]
-        copy_assets(out, any("fetch_california_housing" in t for t in nbs))
+        copy_assets(out, any("fetch_california_housing" in t for t in nbs), source=source)
     else:
         title, st = build_lecture(source, out)
-        copy_assets(os.path.dirname(os.path.normpath(out)), "fetch_california_housing" in open(source, encoding="utf-8").read())
+        copy_assets(os.path.dirname(os.path.normpath(out)), "fetch_california_housing" in open(source, encoding="utf-8").read(), source=source)
         print(f"{title}: {st}")
 
 
