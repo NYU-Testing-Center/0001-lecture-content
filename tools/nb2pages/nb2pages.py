@@ -538,8 +538,9 @@ def course_index_html(course, lectures, see_also=(), subtitle=""):
     see_also_html = f'<p class="see-also">Also: {links}</p>\n' if links else ""
     items = "\n".join(
         f'<li><a href="{slug}/index.html">{html.escape(title)}</a> '
-        f'<span class="muted">{n_pages} page{"" if n_pages == 1 else "s"}</span></li>'
-        for slug, title, n_pages in lectures
+        f'<span class="muted">{n_pages} page{"" if n_pages == 1 else "s"}'
+        f'{f" · &asymp; {clock(minutes)}" if minutes else ""}</span></li>'
+        for slug, title, n_pages, minutes in lectures
     )
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -553,6 +554,7 @@ def course_index_html(course, lectures, see_also=(), subtitle=""):
 <main class="toc">
 <h1>{html.escape(course)}</h1>
 {subtitle_html}<p class="muted">Lecture notes with code you can edit and run in your browser.</p>
+<p class="muted times">Times are rough estimates for the whole lecture, including its exercises. Long lectures take more than one class.</p>
 <ul class="lectures">
 {items}
 </ul>
@@ -585,7 +587,7 @@ def build_lecture(nb_path, out_dir):
         os.makedirs(out_dir, exist_ok=True)
         with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as fh:
             fh.write(single_page_html(cells, title))
-        return title, {"pages": 1, "code": 0, "sql": 0, "with_setup": 0, "unsupported": 0}
+        return title, {"pages": 1, "minutes": 0, "code": 0, "sql": 0, "with_setup": 0, "unsupported": 0}
     nb_dir = os.path.dirname(os.path.abspath(nb_path))
     m = re.search(r"\]\((https://colab\.research\.google\.com/[^)]+)\)", "\n".join(src(c) for c in cells))
     colab_url = m.group(1) if m else None
@@ -653,7 +655,7 @@ def build_lecture(nb_path, out_dir):
     n_cells = sum(1 for c in cells if c["cell_type"] == "code" and src(c).strip() and not is_colab_setup(src(c)))
     assert len(code_pages) == n_cells, "every code cell should land on exactly one page"
     stats = {
-        "pages": len(pages), "code": len(code_pages),
+        "pages": len(pages), "minutes": elapsed, "code": len(code_pages),
         "with_setup": sum(1 for d in deps if d),
         "sql": sum(1 for k in code_pages if pages[k]["run"].get("lang") == "sql"),
         "unsupported": sum(1 for k in code_pages if pages[k]["run"]["unsupported"]),
@@ -705,7 +707,7 @@ def main():
             if re.match(r"lecture-\d+.*\.ipynb$", f):
                 slug = "lecture-" + re.match(r"lecture-(\d+)", f).group(1)
                 title, st = build_lecture(os.path.join(source, f), os.path.join(out, slug))
-                lectures.append((slug, title, st["pages"]))
+                lectures.append((slug, title, st["pages"], st["minutes"]))
                 print(f"{slug}: {st['pages']} pages, {st['code']} code, {st['sql']} as SQL"
                       f" ({st['with_setup']} reuse earlier code, {st['unsupported']} can't run in a browser)")
         with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as fh:
