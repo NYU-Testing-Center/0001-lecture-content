@@ -501,12 +501,43 @@ def lecture_index_html(pages, lecture_title, colab_url):
 """
 
 
+def single_page_html(cells, title):
+    """A whole notebook on one page, with links to its sections at the top (the syllabus)."""
+    text = "\n\n".join(src(c) for c in cells if c["cell_type"] == "markdown" and slide_type(c) != "skip")
+    md = markdown.Markdown(extensions=["fenced_code", "tables", "sane_lists", "toc"])
+    body = md.convert(loosen_lists(text))
+    links = "\n".join(f'<li><a href="#{t["id"]}">{t["name"]}</a></li>' for t in md.toc_tokens)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(title)}</title>
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body>
+<main class="toc single">
+<p class="muted"><a href="../index.html">&larr; All lectures</a></p>
+<h1>{html.escape(title)}</h1>
+<ul class="sections">
+{links}
+</ul>
+<article class="text">
+{body}
+</article>
+</main>
+<script src="../assets/account.js" defer></script>
+</body>
+</html>
+"""
+
+
 def course_index_html(course, lectures, see_also=()):
     links = " · ".join(f'<a href="{html.escape(url)}">{html.escape(label)} &rarr;</a>' for label, url in see_also)
     see_also_html = f'<p class="see-also">Also: {links}</p>\n' if links else ""
     items = "\n".join(
         f'<li><a href="{slug}/index.html">{html.escape(title)}</a> '
-        f'<span class="muted">{n_pages} pages</span></li>'
+        f'<span class="muted">{n_pages} page{"" if n_pages == 1 else "s"}</span></li>'
         for slug, title, n_pages in lectures
     )
     return f"""<!DOCTYPE html>
@@ -548,6 +579,12 @@ def lecture_title_for(nb_path):
 def build_lecture(nb_path, out_dir):
     nb = json.load(open(nb_path, encoding="utf-8"))
     cells = nb["cells"]
+    if nb["metadata"].get("nb2pages", {}).get("single_page"):
+        title = lecture_title_for(nb_path)
+        os.makedirs(out_dir, exist_ok=True)
+        with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as fh:
+            fh.write(single_page_html(cells, title))
+        return title, {"pages": 1, "code": 0, "sql": 0, "with_setup": 0, "unsupported": 0}
     nb_dir = os.path.dirname(os.path.abspath(nb_path))
     m = re.search(r"\]\((https://colab\.research\.google\.com/[^)]+)\)", "\n".join(src(c) for c in cells))
     colab_url = m.group(1) if m else None
