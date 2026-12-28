@@ -502,9 +502,27 @@ def lecture_index_html(pages, lecture_title, colab_url):
 """
 
 
+# Course assistants (--assistants FILE.json: {"Section 2": [{"name", "email"}, ...]}). The file is kept
+# out of the repository, so their addresses are only on the built pages.
+ASSISTANTS = {}
+
+
+def assistants_html(css="assistants"):
+    if not ASSISTANTS:
+        return ""
+    groups = []
+    for group, people in ASSISTANTS.items():
+        names = ", ".join(f'{html.escape(p["name"])} (<a href="mailto:{html.escape(p["email"])}">{html.escape(p["email"])}</a>)'
+                          for p in people)
+        groups.append(f"<li>{f'<b>{html.escape(group)}:</b> ' if group else ''}{names}</li>")
+    return f'<ul class="{css}">{"".join(groups)}</ul>'
+
+
 def single_page_html(cells, title):
     """A whole notebook on one page, with links to its sections at the top (the syllabus)."""
     text = "\n\n".join(src(c) for c in cells if c["cell_type"] == "markdown" and slide_type(c) != "skip")
+    if ASSISTANTS:   # the notebook has a stand-in line, marked with a comment
+        text = re.sub(r"<!-- course-assistants -->.*", lambda _: "The course assistants are:\n\n" + assistants_html(), text)
     md = markdown.Markdown(extensions=["fenced_code", "tables", "sane_lists", "toc"])
     body = md.convert(loosen_lists(text))
     links = "\n".join(f'<li><a href="#{t["id"]}">{t["name"]}</a></li>' for t in md.toc_tokens)
@@ -585,6 +603,8 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None)
     who = {k: html.escape(v) for k, v in schedule.get("instructor", {}).items()}
     contact = (f'<p class="contact"><b>{who["name"]}</b> &nbsp;·&nbsp; <a href="mailto:{who["email"]}">{who["email"]}</a>'
                f' &nbsp;·&nbsp; Office: {who["office"]}</p>\n' if who else "")
+    if ASSISTANTS:
+        contact += f'<div class="contact"><b>Course assistants</b>{assistants_html()}</div>\n'
     jump = ('<p class="muted times">All dates are tentative. Jump to <a href="#schedule">homework, quizzes and the final exam</a>.</p>\n'
             if schedule else "")
     subtitle_html = f'<p class="subtitle">{html.escape(subtitle)}</p>\n' if subtitle else ""
@@ -738,6 +758,10 @@ def main():
     if "--course" in args:
         i = args.index("--course")
         course = args[i + 1]
+        del args[i:i + 2]
+    if "--assistants" in args:
+        i = args.index("--assistants")
+        ASSISTANTS.update(json.load(open(args[i + 1], encoding="utf-8")))
         del args[i:i + 2]
     subtitle = ""
     if "--subtitle" in args:

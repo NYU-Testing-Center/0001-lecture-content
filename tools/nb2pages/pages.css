@@ -251,3 +251,4 @@ nav.top { padding: 0.9em 1.4em 0; }
 .schedule th { background: #f3eef8; }
 .schedule td:not(:nth-child(2)) { white-space: nowrap; }
 .toc .contact { margin: 0 0 0.8em; font-size: 0.9em; }
+.toc .contact .assistants { list-style: none; margin: 0.1em 0 0; padding: 0; }
