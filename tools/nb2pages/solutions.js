@@ -3,11 +3,10 @@
 // then nothing is shown. They start closed, so they stay hidden on a projector until clicked.
 (function () {
   if (!/^https?:$/.test(location.protocol)) return;
-  var links = document.querySelectorAll('article.text a[href*="/assessment/"]');
   var numbers = [];
-  links.forEach(function (a) {
-    var m = /\/assessment\/\d+#(\d+)$/.exec(a.getAttribute("href"));
-    if (m && numbers.indexOf(m[1]) < 0) numbers.push(m[1]);
+  document.querySelectorAll("article.text [data-exercise]").forEach(function (el) {
+    var id = el.getAttribute("data-exercise");
+    if (numbers.indexOf(id) < 0) numbers.push(id);
   });
   if (!numbers.length) return;
   var lecture = document.body.getAttribute("data-page").split("/")[0];
@@ -21,7 +20,7 @@
         var box = document.createElement("details");
         box.className = "solution";
         var head = document.createElement("summary");
-        head.textContent = numbers.length > 1 ? "Solution to Exercise " + n + " " : "Solution ";
+        head.textContent = "Solution ";
         var note = document.createElement("span");
         note.textContent = "(only you can see this)";
         head.appendChild(note);

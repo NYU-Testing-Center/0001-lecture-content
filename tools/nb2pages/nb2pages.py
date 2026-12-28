@@ -51,7 +51,6 @@ MONACO = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs"
 
 # Imports that cannot work in a browser, and what to tell the student instead.
 UNSUPPORTED = {
-    "pymongo": "This example talks to a MongoDB server, so it can't run in the browser. Run it in Colab or Codespaces.",
     "neo4j": "This example talks to a Neo4j server, so it can't run in the browser. Run it in Colab or Codespaces.",
     "py2neo": "This example talks to a Neo4j server, so it can't run in the browser. Run it in Colab or Codespaces.",
     "ColabTurtlePlus": "Turtle graphics only work inside Colab, so this example can't run here. Try it in Colab or Replit.",
@@ -173,7 +172,7 @@ def slide_minutes(pages):
         stated = re.search(r"^\*(\d+) minutes?\*\s*$", text, re.M)
         if row:
             minutes.append(1 + sum(int(m) for k, m in row.items() if k not in own_page))
-        elif here and stated:
+        elif stated and (here or "data-exercise=" in text or "syllabus" in text):
             minutes.append(int(stated.group(1)))
         elif here:
             minutes.append(sum(listed.get(k, MIN_PER_EXERCISE) for k in here))
@@ -378,7 +377,7 @@ def human_size(n):
     return f"{n / 1e6:.0f} MB" if n >= 1e6 else f"{max(n / 1e3, 1):.0f} KB"
 
 
-def page_html(i, n, p, lecture_title, slug):
+def page_html(i, n, p, lecture_title, slug, meetings=""):
     prev_link = f"page-{i-1:02d}.html" if i > 1 else "index.html"
     next_link = f"page-{i+1:02d}.html" if i < n else "index.html"
     body = "\n".join(render_md(m) for m in p["md"])
@@ -449,7 +448,7 @@ def page_html(i, n, p, lecture_title, slug):
 </header>
 {nav_top}
 <main>
-{cont}
+{meetings if i == 1 else ""}{cont}
 <article class="text">
 {body}
 </article>
@@ -466,7 +465,18 @@ def page_html(i, n, p, lecture_title, slug):
 """
 
 
-def lecture_index_html(pages, lecture_title, colab_url):
+def meetings_html(sections, n=None):
+    """When and where each section meets. With a lecture number, also the date it has that lecture."""
+    rows = []
+    for sec in sections:
+        date = sec["lectures"].get(str(n), [None])[0] if n else None
+        when = (f'{day(date)}, {sec["time"]}' if date else f'{sec["days"]}, {sec["time"]}')
+        name = f'<b>{html.escape(sec["name"])}:</b> ' if sec["name"] else ""
+        rows.append(f'<li>{name}{when}, {html.escape(sec["place"])}</li>')
+    return f'<ul class="meetings">{"".join(rows)}</ul>\n' if rows else ""
+
+
+def lecture_index_html(pages, lecture_title, colab_url, meetings=""):
     items = "\n".join(
         f'<li><a href="page-{i:02d}.html">{html.escape(p["title"])}'
         f'{" <span class=muted>(continued)</span>" if p["cont"] else ""}</a>'
@@ -488,7 +498,7 @@ def lecture_index_html(pages, lecture_title, colab_url):
 <main class="toc">
 <p class="muted"><a href="../index.html">&larr; All lectures</a></p>
 <h1>{html.escape(lecture_title)}</h1>
-{start}
+{meetings}{start}
 <p class="muted times">The time next to each slide is a rough estimate of when it starts, counted from the start of the lecture.</p>
 <ol>
 {items}
@@ -551,71 +561,80 @@ def single_page_html(cells, title):
 """
 
 
-def short_dates(days):
-    """['2027-03-30', '2027-04-01', '2027-04-06'] -> 'Mar 30, Apr 1, 6'"""
-    out, month = [], None
-    for d in map(datetime.date.fromisoformat, days):
-        out.append(f"{d:%b} {d.day}" if d.month != month else str(d.day))
-        month = d.month
-    return ", ".join(out)
-
-
 def date_range(span):
     """['2027-03-29', '2027-04-02'] -> 'Mar 29–Apr 2'"""
-    return short_dates(span).replace(", ", "–") if span else "&ndash;"
+    a, b = map(datetime.date.fromisoformat, span)
+    return f"{a:%b} {a.day}" if a == b else f"{a:%b} {a.day}–{b.day}" if a.month == b.month else f"{a:%b} {a.day}–{b:%b} {b.day}"
 
 
-def lecture_dates_html(schedule, slug):
-    n = str(int(slug.split("-")[1]))
-    parts = [f'{html.escape(sec["name"])}{": " if sec["name"] else ""}<b>{short_dates(sec["lectures"][n])}</b>'
-             for sec in schedule.get("sections", []) if n in sec["lectures"]]
-    if not parts:
-        return ""
-    if_time = " (if time permits)" if int(n) in schedule["if_time"] else ""
-    return f'<div class="dates">{" &nbsp;·&nbsp; ".join(parts)}{if_time}</div>'
+def day(iso):
+    d = datetime.date.fromisoformat(iso)
+    return f"{d:%a}, {d:%b} {d.day}"
 
 
-def schedule_html(schedule):
-    """Homework, quizzes and key dates, from the course's schedule.json."""
-    if not schedule:
-        return ""
-    rows = "\n".join(
-        f'<tr><td>{w["n"]}</td><td>{html.escape(w["topic"])}</td><td>{short_dates([w["homework_due"]])}</td>'
-        f'<td>{date_range(w["quiz"])}</td><td>{date_range(w["retake"])}</td></tr>'
-        for w in schedule["work"]
-    )
-    keys = "\n".join(f"<tr><td>{html.escape(a)}</td><td>{html.escape(b)}</td></tr>" for a, b in schedule["key_dates"])
-    return f"""<h2 id="schedule">Homework and Quizzes</h2>
-<p class="muted times">Homework is due on Sundays. You take quizzes and retakes in the testing center, at a time you book in PrairieTest. Each quiz covers the homework with the same number.</p>
-<div class="wide"><table class="schedule">
-<tr><th>#</th><th>Topic</th><th>Homework due</th><th>Quiz</th><th>Quiz retake</th></tr>
-{rows}
-</table></div>
-<h2>Key Dates and Final Exam</h2>
-<div class="wide"><table class="schedule keys">
-{keys}
-</table></div>
-"""
+def timeline_html(lectures, schedule, readings=None):
+    """Everything in the course, in order of date: lectures, homework, quizzes, retakes and key dates.
+
+    lectures: (slug, title, pages, minutes). readings: slug -> number of the lecture it goes after.
+    """
+    readings = readings or {}
+    rows = []  # (date, order within the day, kind, html for the date, html for the item)
+
+    def lecture_item(slug, title, n_pages, minutes):
+        return (f'<a href="{slug}/index.html">{html.escape(title)}</a>'
+                + (f' <span class="muted">{clock(minutes)}</span>' if minutes else ""))
+
+    undated, last = [], None
+    for slug, title, n_pages, minutes in lectures:
+        item = lecture_item(slug, title, n_pages, minutes)
+        if slug in readings:
+            continue
+        n = str(int(slug.split("-")[1]))
+        days = [(sec["lectures"][n][0], sec["name"]) for sec in schedule.get("sections", []) if n in sec["lectures"]]
+        if not days:
+            undated.append(f'<li class="lecture"><span class="when">&nbsp;</span><span>{item}</span></li>')
+            continue
+        when = "<br>".join(f"{day(d)}" + (f' <span class="sec">{html.escape(name)}</span>' if name else "") for d, name in sorted(days))
+        rows.append((min(days)[0], 1, "lecture", when, item))
+        for rslug, after in readings.items():
+            if after == int(n):
+                x = next(l for l in lectures if l[0] == rslug)
+                rows.append((min(days)[0], 2, "reading", "", lecture_item(*x)))
+    for w in schedule.get("work", []):
+        rows.append((w["homework_due"], 5, "hw", day(w["homework_due"]), f'<b>Homework {w["n"]} due:</b> {html.escape(w["topic"])}'))
+        if w["quiz"]:
+            rows.append((w["quiz"][0], 0, "quiz", date_range(w["quiz"]), f'<b>Quiz {w["n"]}:</b> {html.escape(w["topic"])}'))
+        if w["retake"]:
+            rows.append((w["retake"][0], 0.5, "retake", date_range(w["retake"]), f'Quiz {w["n"]} retake'))
+    for start, end, text in schedule.get("key_dates", []):
+        rows.append((start, 3, "key", day(start) if not end else date_range([start, end]), html.escape(text)))
+    rows.sort(key=lambda r: (r[0], r[1]))
+    out, week = list(undated), None
+    first = datetime.date.fromisoformat(rows[0][0]) if rows else None
+    for d, _, kind, when, item in rows:
+        date = datetime.date.fromisoformat(d)
+        monday = date - datetime.timedelta(days=date.weekday())
+        if monday != week:
+            week = monday
+            out.append(f'<li class="week">Week of {monday:%b} {monday.day}</li>')
+        out.append(f'<li class="{kind}"><span class="when">{when}</span><span>{item}</span></li>')
+    return "\n".join(out)
 
 
-def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None):
+def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None, readings=None):
     schedule = schedule or {}
     who = {k: html.escape(v) for k, v in schedule.get("instructor", {}).items()}
     contact = (f'<p class="contact"><b>{who["name"]}</b> &nbsp;·&nbsp; <a href="mailto:{who["email"]}">{who["email"]}</a>'
                f' &nbsp;·&nbsp; Office: {who["office"]}</p>\n' if who else "")
+    contact = meetings_html(schedule.get("sections", [])) + contact
     if ASSISTANTS:
         contact += f'<div class="contact"><b>Course assistants</b>{assistants_html()}</div>\n'
-    jump = ('<p class="muted times">All dates are tentative. Jump to <a href="#schedule">homework, quizzes and the final exam</a>.</p>\n'
-            if schedule else "")
+    note = ('<p class="muted times">All dates are tentative. Homework is due on Sundays. You take quizzes, retakes and the final exam in the testing '
+            'center, at a time you book in PrairieTest. Each quiz covers the homework with the same number. The time next to each lecture '
+            'is a rough estimate that includes the exercises, and we may not finish all of them in class.</p>\n' if schedule else "")
     subtitle_html = f'<p class="subtitle">{html.escape(subtitle)}</p>\n' if subtitle else ""
     links = " · ".join(f'<a href="{html.escape(url)}">{html.escape(label)} &rarr;</a>' for label, url in see_also)
     see_also_html = f'<p class="see-also">Also: {links}</p>\n' if links else ""
-    items = "\n".join(
-        f'<li><a href="{slug}/index.html">{html.escape(title)}</a> '
-        f'<span class="muted">{n_pages} page{"" if n_pages == 1 else "s"}'
-        f'{f" · &asymp; {clock(minutes)}" if minutes else ""}</span>{lecture_dates_html(schedule, slug)}</li>'
-        for slug, title, n_pages, minutes in lectures
-    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -628,11 +647,10 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None)
 <main class="toc">
 <h1>{html.escape(course)}</h1>
 {subtitle_html}{contact}<p class="muted">Lecture notes with code you can edit and run in your browser.</p>
-<p class="muted times">Times are rough estimates for the whole lecture, including its exercises. Long lectures take more than one class.</p>
-{jump}<ul class="lectures">
-{items}
+{note}<ul class="timeline">
+{timeline_html(lectures, schedule, readings)}
 </ul>
-{schedule_html(schedule)}{see_also_html}</main>
+{see_also_html}</main>
 <script src="assets/account.js" defer></script>
 </body>
 </html>
@@ -641,15 +659,24 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None)
 
 # ---- building ---------------------------------------------------------------------
 
+def schedule_for(folder):
+    """schedule.json, next to the notebooks folder: when the class meets, and everything that is due."""
+    path = os.path.join(os.path.dirname(os.path.abspath(folder)), "schedule.json")
+    return json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+
+
+def manifest_for(folder):
+    path = os.path.join(folder, "manifest.json")
+    return json.load(open(path, encoding="utf-8")) if os.path.exists(path) else []
+
+
 def lecture_title_for(nb_path):
     base = os.path.splitext(os.path.basename(nb_path))[0]
     num = re.match(r"lecture-(\d+)-(.*)", base)
     title = (f"Lecture {int(num.group(1))}: " + num.group(2).replace("-", " ").capitalize()) if num else base
-    manifest = os.path.join(os.path.dirname(os.path.abspath(nb_path)), "manifest.json")
-    if os.path.exists(manifest):
-        for entry in json.load(open(manifest, encoding="utf-8")):
-            if entry.get("file") == os.path.basename(nb_path):
-                title = f"Lecture {entry['number']}: {entry['title']}"
+    for entry in manifest_for(os.path.dirname(os.path.abspath(nb_path))):
+        if entry.get("file") == os.path.basename(nb_path):
+            title = entry["title"] if entry["number"] is None else f"Lecture {entry['number']}: {entry['title']}"
     return title
 
 
@@ -665,6 +692,10 @@ def build_lecture(nb_path, out_dir):
     nb_dir = os.path.dirname(os.path.abspath(nb_path))
     m = re.search(r"\]\((https://colab\.research\.google\.com/[^)]+)\)", "\n".join(src(c) for c in cells))
     colab_url = m.group(1) if m else None
+
+    schedule = schedule_for(nb_dir)
+    lecture = re.match(r"lecture-0*(\d+)", os.path.basename(nb_path))
+    meetings = meetings_html(schedule.get("sections", []), lecture.group(1)) if lecture else ""
 
     pages = build_pages(cells)
     elapsed = 0
@@ -722,9 +753,9 @@ def build_lecture(nb_path, out_dir):
     slug = os.path.basename(os.path.normpath(out_dir))
     for i, p in enumerate(pages, 1):
         with open(os.path.join(out_dir, f"page-{i:02d}.html"), "w", encoding="utf-8") as fh:
-            fh.write(page_html(i, len(pages), p, title, slug))
+            fh.write(page_html(i, len(pages), p, title, slug, meetings))
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as fh:
-        fh.write(lecture_index_html(pages, title, colab_url))
+        fh.write(lecture_index_html(pages, title, colab_url, meetings))
 
     n_cells = sum(1 for c in cells if c["cell_type"] == "code" and src(c).strip() and not is_colab_setup(src(c)))
     assert len(code_pages) == n_cells, "every code cell should land on exactly one page"
@@ -782,17 +813,20 @@ def main():
     if os.path.isdir(source):
         lectures = []
         for f in sorted(os.listdir(source)):
-            if re.match(r"lecture-\d+.*\.ipynb$", f):
-                slug = "lecture-" + re.match(r"lecture-(\d+)", f).group(1)
+            if re.match(r"(lecture|reading)-\d+.*\.ipynb$", f):
+                slug = re.match(r"(lecture|reading)-\d+", f).group(0)
                 title, st = build_lecture(os.path.join(source, f), os.path.join(out, slug))
                 lectures.append((slug, title, st["pages"], st["minutes"]))
                 print(f"{slug}: {st['pages']} pages, {st['code']} code, {st['sql']} as SQL"
                       f" ({st['with_setup']} reuse earlier code, {st['unsupported']} can't run in a browser)")
-        # Optional dates for the home page: schedule.json, next to the notebooks folder
-        sched_file = os.path.join(os.path.dirname(os.path.abspath(source)), "schedule.json")
-        schedule = json.load(open(sched_file, encoding="utf-8")) if os.path.exists(sched_file) else None
+        schedule = schedule_for(source)
+        readings = {re.match(r"reading-\d+", e["file"]).group(0): e["after"] for e in manifest_for(source) if e.get("after")}
         with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as fh:
-            fh.write(course_index_html(course, lectures, see_also, subtitle, schedule))
+            fh.write(course_index_html(course, lectures, see_also, subtitle, schedule, readings))
+        wanted = {l[0] for l in lectures}
+        for d in os.listdir(out):
+            if re.fullmatch(r"(lecture|reading)-\d+", d) and d not in wanted:
+                shutil.rmtree(os.path.join(out, d))  # a lecture that no longer exists
         nbs = [open(os.path.join(source, f), encoding="utf-8").read() for f in os.listdir(source) if f.endswith(".ipynb")]
         copy_assets(out, any("fetch_california_housing" in t for t in nbs))
     else:

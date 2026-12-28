@@ -242,13 +242,22 @@ nav.top { padding: 0.9em 1.4em 0; }
 .toc h1:has(+ .subtitle) { margin-bottom: 0.1em; }
 .toc .subtitle { margin: 0 0 0.8em; font-size: 1.15em; font-weight: 600; color: var(--violet); }
 
-/* Dates on the course home page (schedule.json) */
-.toc .dates { font-size: 0.75em; color: var(--muted); }
-.toc h2 { color: var(--violet-deep); font-size: 1.25em; margin: 1.6em 0 0.4em; }
-.toc .wide { overflow-x: auto; }
-.schedule { border-collapse: collapse; background: #fff; font-size: 0.8em; width: 100%; }
-.schedule th, .schedule td { border: 1px solid var(--line); padding: 0.35em 0.7em; text-align: left; }
-.schedule th { background: #f3eef8; }
-.schedule td:not(:nth-child(2)) { white-space: nowrap; }
+/* When and where the class meets (schedule.json) */
+ul.meetings { list-style: none; padding: 0; margin: 0 0 0.9em; font-size: 0.85em; color: var(--muted); }
+ul.meetings li { margin: 0.1em 0; }
+
+/* The list of dates on the course home page (schedule.json) */
+.toc ul.timeline { list-style: none; padding: 0; margin: 1em 0 0; }
+.toc .timeline li { display: grid; grid-template-columns: 12rem 1fr; gap: 0 1rem; padding: 0.35em 0.6em; margin: 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.toc .timeline .when { font-size: 0.75em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.toc .timeline .muted { font-size: 0.75em; margin-left: 0.4em; white-space: nowrap; }
+.toc .timeline li.week { display: block; border: 0; padding: 1.1em 0.6em 0.2em; font-size: 0.8em; font-weight: 700; color: var(--violet-deep); }
+.toc .timeline .lecture a { font-weight: 600; }
+.toc .timeline li:not(.lecture):not(.week) { font-size: 0.9em; }
+.toc .timeline .hw { background: #eef5fb; }
+.toc .timeline .quiz { background: #fdf1e3; }
+.toc .timeline .retake { background: #fef9f1; }
+.toc .timeline .key { background: #f3eef8; }
+@media (max-width: 40em) { .toc .timeline li { grid-template-columns: 1fr; } .toc .timeline .when br { display: none; } .toc .timeline .when .sec { margin-right: 0.6em; } }
 .toc .contact { margin: 0 0 0.8em; font-size: 0.9em; }
 .toc .contact .assistants { list-style: none; margin: 0.1em 0 0; padding: 0; }

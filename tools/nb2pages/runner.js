@@ -112,7 +112,7 @@ def _nb2_prepare_mpl():
     plt.show = lambda *a, **k: _nb2_figs()
     _nb2_mpl_ready = True
 
-PIP_NAMES = {"sklearn": "scikit-learn", "bs4": "beautifulsoup4", "PIL": "pillow", "yaml": "pyyaml"}
+PIP_NAMES = {"pymongo": "mongomock", "sklearn": "scikit-learn", "bs4": "beautifulsoup4", "PIL": "pillow", "yaml": "pyyaml"}
 def _nb2_missing(src):
     try:
         names = find_imports(_nb2_clean(src))
@@ -289,6 +289,20 @@ async function ensurePackages(allCode) {
     for (const name of missing) {
       status("Installing " + name + "…");
       try { await micropip.install(names.get(name) || name); } catch (e) { /* the import error will explain */ }
+    }
+    // A MongoDB server can't run in a browser. mongomock keeps a small one in memory instead.
+    if (missing.includes("pymongo")) {
+      py.runPython(`
+import sys, types
+try:
+    import mongomock
+    _m = types.ModuleType("pymongo")
+    _m.MongoClient = mongomock.MongoClient
+    _m.ASCENDING, _m.DESCENDING = 1, -1
+    sys.modules["pymongo"] = _m
+except ImportError:
+    pass
+`);
     }
   }
   if (/fetch_california_housing/.test(allCode) && !py.FS.analyzePath("/home/pyodide/scikit_learn_data/cal_housing_py3.pkz").exists) {
