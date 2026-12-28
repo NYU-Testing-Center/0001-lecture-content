@@ -42,7 +42,7 @@ main {
 .text h2 { font-size: 1.6em; }
 .text img { max-width: 100%; height: auto; }
 .text code { font: 0.9em Menlo, Consolas, monospace; background: #efe8f6; padding: 0.05em 0.3em; border-radius: 4px; }
-.text pre code { display: block; padding: 0.8em; overflow-x: auto; }
+.text pre code { display: block; padding: 0.8em; overflow-x: auto; max-height: 65vh; overflow-y: auto; }
 .text table { border-collapse: collapse; }
 .text th, .text td { border: 1px solid var(--line); padding: 0.3em 0.6em; }
 /* The notebooks' callout boxes use a CSS variable from the slide theme. */
@@ -255,8 +255,8 @@ ul.meetings li { margin: 0.1em 0; }
 .toc .timeline .lecture a { font-weight: 600; }
 .toc .timeline li:not(.lecture):not(.week) { font-size: 0.9em; }
 .toc .timeline .hw { background: #eef5fb; }
-.toc .timeline .quiz { background: #fdf1e3; }
-.toc .timeline .retake { background: #fef9f1; }
+.toc .timeline .quiz { background: #fbdcb5; box-shadow: inset 4px 0 #c05a00; }
+.toc .timeline .retake { background: #fbfaf8; }
 .toc .timeline .key { background: #f3eef8; }
 @media (max-width: 40em) { .toc .timeline li { grid-template-columns: 1fr; } .toc .timeline .when br { display: none; } .toc .timeline .when .sec { margin-right: 0.6em; } }
 .toc .contact { margin: 0 0 0.8em; font-size: 0.9em; }

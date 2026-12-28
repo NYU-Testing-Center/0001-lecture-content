@@ -177,6 +177,8 @@ def slide_minutes(pages):
         elif here:
             minutes.append(sum(listed.get(k, MIN_PER_EXERCISE) for k in here))
         else:
+            # A long block of data to scroll through isn't read word by word.
+            text = re.sub(r"```.*?```", lambda m: "" if m.group(0).count("\n") > 40 else m.group(0), text, flags=re.S)
             words = len(re.sub(r"<[^>]+>|https?://\S+|[|#*`:-]+", " ", text).split())
             minutes.append(MIN_PER_SLIDE + MIN_PER_100_WORDS * words / 100)
     return minutes
@@ -610,13 +612,21 @@ def timeline_html(lectures, schedule, readings=None):
         rows.append((start, 3, "key", day(start) if not end else date_range([start, end]), html.escape(text)))
     rows.sort(key=lambda r: (r[0], r[1]))
     out, week = list(undated), None
+    number = 0  # weeks of class; spring break isn't counted
+    breaks = {datetime.date.fromisoformat(k[0]) for k in schedule.get("key_dates", []) if k[2].startswith("Spring break")}
     first = datetime.date.fromisoformat(rows[0][0]) if rows else None
     for d, _, kind, when, item in rows:
         date = datetime.date.fromisoformat(d)
         monday = date - datetime.timedelta(days=date.weekday())
         if monday != week:
             week = monday
-            out.append(f'<li class="week">Week of {monday:%b} {monday.day}</li>')
+            sunday = monday + datetime.timedelta(days=6)
+            if monday in breaks:
+                label = "Spring break"
+            else:
+                number += 1
+                label = f"Week {number}"
+            out.append(f'<li class="week">{label}: {date_range([monday.isoformat(), sunday.isoformat()])}</li>')
         out.append(f'<li class="{kind}"><span class="when">{when}</span><span>{item}</span></li>')
     return "\n".join(out)
 
