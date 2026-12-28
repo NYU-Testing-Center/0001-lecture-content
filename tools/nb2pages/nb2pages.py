@@ -340,8 +340,37 @@ def dependencies(chunks, nb_dir):
 
 # ---- HTML -----------------------------------------------------------------------
 
+LIST_ITEM = re.compile(r"^( *)(?:[-*+]|1\.) +\S")
+
+
+def loosen_lists(md):
+    """Start lists the way Jupyter does. Python-Markdown needs a blank line before a list that
+    follows a line of text, and 4 spaces (not 2) to nest one; otherwise the dashes show up as text."""
+    out, fenced, in_list, by_two = [], False, False, False
+    for line in md.split("\n"):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        item = None if fenced else LIST_ITEM.match(line)
+        if item:
+            depth = len(item.group(1))
+            if depth == 0 or not in_list:
+                by_two = False
+            if in_list and (2 <= depth < 4 or by_two):   # this list nests by 2 spaces: use 4 per level
+                by_two = True
+                line = "    " * (depth // 2) + line.lstrip()
+            elif not in_list and depth < 4 and out and out[-1].strip() and not out[-1].lstrip().startswith("<"):
+                out.append("")
+            in_list = True
+        elif not line.strip() or not line.startswith(" "):
+            # a blank line or a new unindented line can still belong to the list; a heading or text after a blank ends it
+            if line.strip() and (not out or not out[-1].strip() or line.startswith("#")):
+                in_list = bool(re.match(r"\d+\. ", line))
+        out.append(line)
+    return "\n".join(out)
+
+
 def render_md(md):
-    return markdown.markdown(md, extensions=["fenced_code", "tables", "sane_lists"])
+    return markdown.markdown(loosen_lists(md), extensions=["fenced_code", "tables", "sane_lists"])
 
 
 def human_size(n):
