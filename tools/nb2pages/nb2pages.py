@@ -31,6 +31,7 @@ Data files the code opens (movies.db, tips.csv, ...) are fetched from the
 notebook folder, so the site must be served from a folder that contains both
 the web output and the notebooks (e.g. the repository root).
 """
+import datetime
 import ast
 import builtins
 import html
@@ -532,14 +533,67 @@ def single_page_html(cells, title):
 """
 
 
-def course_index_html(course, lectures, see_also=(), subtitle=""):
+def short_dates(days):
+    """['2027-03-30', '2027-04-01', '2027-04-06'] -> 'Mar 30, Apr 1, 6'"""
+    out, month = [], None
+    for d in map(datetime.date.fromisoformat, days):
+        out.append(f"{d:%b} {d.day}" if d.month != month else str(d.day))
+        month = d.month
+    return ", ".join(out)
+
+
+def date_range(span):
+    """['2027-03-29', '2027-04-02'] -> 'Mar 29–Apr 2'"""
+    return short_dates(span).replace(", ", "–") if span else "&ndash;"
+
+
+def lecture_dates_html(schedule, slug):
+    n = str(int(slug.split("-")[1]))
+    parts = [f'{html.escape(sec["name"])}{": " if sec["name"] else ""}<b>{short_dates(sec["lectures"][n])}</b>'
+             for sec in schedule.get("sections", []) if n in sec["lectures"]]
+    if not parts:
+        return ""
+    if_time = " (if time permits)" if int(n) in schedule["if_time"] else ""
+    return f'<div class="dates">{" &nbsp;·&nbsp; ".join(parts)}{if_time}</div>'
+
+
+def schedule_html(schedule):
+    """Homework, quizzes and key dates, from the course's schedule.json."""
+    if not schedule:
+        return ""
+    rows = "\n".join(
+        f'<tr><td>{w["n"]}</td><td>{html.escape(w["topic"])}</td><td>{short_dates([w["homework_due"]])}</td>'
+        f'<td>{date_range(w["quiz"])}</td><td>{date_range(w["retake"])}</td></tr>'
+        for w in schedule["work"]
+    )
+    keys = "\n".join(f"<tr><td>{html.escape(a)}</td><td>{html.escape(b)}</td></tr>" for a, b in schedule["key_dates"])
+    return f"""<h2 id="schedule">Homework and Quizzes</h2>
+<p class="muted times">Homework is due on Sundays. You take quizzes and retakes in the testing center, at a time you book in PrairieTest. Each quiz covers the homework with the same number.</p>
+<div class="wide"><table class="schedule">
+<tr><th>#</th><th>Topic</th><th>Homework due</th><th>Quiz</th><th>Quiz retake</th></tr>
+{rows}
+</table></div>
+<h2>Key Dates and Final Exam</h2>
+<div class="wide"><table class="schedule keys">
+{keys}
+</table></div>
+"""
+
+
+def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None):
+    schedule = schedule or {}
+    who = {k: html.escape(v) for k, v in schedule.get("instructor", {}).items()}
+    contact = (f'<p class="contact"><b>{who["name"]}</b> &nbsp;·&nbsp; <a href="mailto:{who["email"]}">{who["email"]}</a>'
+               f' &nbsp;·&nbsp; Office: {who["office"]}</p>\n' if who else "")
+    jump = ('<p class="muted times">All dates are tentative. Jump to <a href="#schedule">homework, quizzes and the final exam</a>.</p>\n'
+            if schedule else "")
     subtitle_html = f'<p class="subtitle">{html.escape(subtitle)}</p>\n' if subtitle else ""
     links = " · ".join(f'<a href="{html.escape(url)}">{html.escape(label)} &rarr;</a>' for label, url in see_also)
     see_also_html = f'<p class="see-also">Also: {links}</p>\n' if links else ""
     items = "\n".join(
         f'<li><a href="{slug}/index.html">{html.escape(title)}</a> '
         f'<span class="muted">{n_pages} page{"" if n_pages == 1 else "s"}'
-        f'{f" · &asymp; {clock(minutes)}" if minutes else ""}</span></li>'
+        f'{f" · &asymp; {clock(minutes)}" if minutes else ""}</span>{lecture_dates_html(schedule, slug)}</li>'
         for slug, title, n_pages, minutes in lectures
     )
     return f"""<!DOCTYPE html>
@@ -553,12 +607,12 @@ def course_index_html(course, lectures, see_also=(), subtitle=""):
 <body>
 <main class="toc">
 <h1>{html.escape(course)}</h1>
-{subtitle_html}<p class="muted">Lecture notes with code you can edit and run in your browser.</p>
+{subtitle_html}{contact}<p class="muted">Lecture notes with code you can edit and run in your browser.</p>
 <p class="muted times">Times are rough estimates for the whole lecture, including its exercises. Long lectures take more than one class.</p>
-<ul class="lectures">
+{jump}<ul class="lectures">
 {items}
 </ul>
-{see_also_html}</main>
+{schedule_html(schedule)}{see_also_html}</main>
 <script src="assets/account.js" defer></script>
 </body>
 </html>
@@ -710,8 +764,11 @@ def main():
                 lectures.append((slug, title, st["pages"], st["minutes"]))
                 print(f"{slug}: {st['pages']} pages, {st['code']} code, {st['sql']} as SQL"
                       f" ({st['with_setup']} reuse earlier code, {st['unsupported']} can't run in a browser)")
+        # Optional dates for the home page: schedule.json, next to the notebooks folder
+        sched_file = os.path.join(os.path.dirname(os.path.abspath(source)), "schedule.json")
+        schedule = json.load(open(sched_file, encoding="utf-8")) if os.path.exists(sched_file) else None
         with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as fh:
-            fh.write(course_index_html(course, lectures, see_also, subtitle))
+            fh.write(course_index_html(course, lectures, see_also, subtitle, schedule))
         nbs = [open(os.path.join(source, f), encoding="utf-8").read() for f in os.listdir(source) if f.endswith(".ipynb")]
         copy_assets(out, any("fetch_california_housing" in t for t in nbs))
     else:

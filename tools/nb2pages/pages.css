@@ -241,3 +241,13 @@ nav.top { padding: 0.9em 1.4em 0; }
 /* School and semester under the course name on the home page */
 .toc h1:has(+ .subtitle) { margin-bottom: 0.1em; }
 .toc .subtitle { margin: 0 0 0.8em; font-size: 1.15em; font-weight: 600; color: var(--violet); }
+
+/* Dates on the course home page (schedule.json) */
+.toc .dates { font-size: 0.75em; color: var(--muted); }
+.toc h2 { color: var(--violet-deep); font-size: 1.25em; margin: 1.6em 0 0.4em; }
+.toc .wide { overflow-x: auto; }
+.schedule { border-collapse: collapse; background: #fff; font-size: 0.8em; width: 100%; }
+.schedule th, .schedule td { border: 1px solid var(--line); padding: 0.35em 0.7em; text-align: left; }
+.schedule th { background: #f3eef8; }
+.schedule td:not(:nth-child(2)) { white-space: nowrap; }
+.toc .contact { margin: 0 0 0.8em; font-size: 0.9em; }

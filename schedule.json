@@ -1,0 +1,249 @@
+{
+ "instructor": {
+  "name": "Matt Zeidenberg",
+  "email": "mz3332@nyu.edu",
+  "office": "419 Warren Weaver Hall"
+ },
+ "sections": [
+  {
+   "name": "",
+   "lectures": {
+    "1": [
+     "2027-01-20",
+     "2027-01-25"
+    ],
+    "2": [
+     "2027-01-25",
+     "2027-01-27"
+    ],
+    "3": [
+     "2027-02-01",
+     "2027-02-03"
+    ],
+    "4": [
+     "2027-02-08",
+     "2027-02-10"
+    ],
+    "5": [
+     "2027-02-10",
+     "2027-02-16",
+     "2027-02-17",
+     "2027-02-22"
+    ],
+    "6": [
+     "2027-02-22",
+     "2027-02-24",
+     "2027-03-01",
+     "2027-03-03"
+    ],
+    "7": [
+     "2027-03-08",
+     "2027-03-10"
+    ],
+    "8": [
+     "2027-03-22"
+    ],
+    "9": [
+     "2027-03-24"
+    ],
+    "10": [
+     "2027-03-29",
+     "2027-03-31"
+    ],
+    "11": [
+     "2027-04-05",
+     "2027-04-07"
+    ],
+    "12": [
+     "2027-04-12",
+     "2027-04-14"
+    ],
+    "13": [
+     "2027-04-19"
+    ]
+   }
+  }
+ ],
+ "if_time": [],
+ "work": [
+  {
+   "n": 1,
+   "topic": "Input, output and variables",
+   "homework_due": "2027-02-07",
+   "quiz": [
+    "2027-02-08",
+    "2027-02-12"
+   ],
+   "retake": [
+    "2027-02-22",
+    "2027-02-26"
+   ]
+  },
+  {
+   "n": 2,
+   "topic": "Arithmetic and formatting",
+   "homework_due": "2027-02-14",
+   "quiz": [
+    "2027-02-16",
+    "2027-02-19"
+   ],
+   "retake": [
+    "2027-03-01",
+    "2027-03-05"
+   ]
+  },
+  {
+   "n": 3,
+   "topic": "Conditionals",
+   "homework_due": "2027-02-21",
+   "quiz": [
+    "2027-02-22",
+    "2027-02-26"
+   ],
+   "retake": [
+    "2027-03-08",
+    "2027-03-12"
+   ]
+  },
+  {
+   "n": 4,
+   "topic": "While loops",
+   "homework_due": "2027-02-28",
+   "quiz": [
+    "2027-03-01",
+    "2027-03-05"
+   ],
+   "retake": [
+    "2027-03-22",
+    "2027-03-26"
+   ]
+  },
+  {
+   "n": 5,
+   "topic": "For loops",
+   "homework_due": "2027-03-07",
+   "quiz": [
+    "2027-03-08",
+    "2027-03-12"
+   ],
+   "retake": [
+    "2027-03-29",
+    "2027-04-02"
+   ]
+  },
+  {
+   "n": 6,
+   "topic": "Functions",
+   "homework_due": "2027-03-14",
+   "quiz": [
+    "2027-03-22",
+    "2027-03-26"
+   ],
+   "retake": [
+    "2027-04-05",
+    "2027-04-09"
+   ]
+  },
+  {
+   "n": 7,
+   "topic": "Strings",
+   "homework_due": "2027-03-28",
+   "quiz": [
+    "2027-03-29",
+    "2027-04-02"
+   ],
+   "retake": [
+    "2027-04-12",
+    "2027-04-16"
+   ]
+  },
+  {
+   "n": 8,
+   "topic": "Lists and random numbers",
+   "homework_due": "2027-04-04",
+   "quiz": [
+    "2027-04-05",
+    "2027-04-09"
+   ],
+   "retake": [
+    "2027-04-19",
+    "2027-04-23"
+   ]
+  },
+  {
+   "n": 9,
+   "topic": "Files",
+   "homework_due": "2027-04-11",
+   "quiz": [
+    "2027-04-12",
+    "2027-04-16"
+   ],
+   "retake": [
+    "2027-04-26",
+    "2027-04-30"
+   ]
+  },
+  {
+   "n": 10,
+   "topic": "Dictionaries",
+   "homework_due": "2027-04-18",
+   "quiz": [
+    "2027-04-19",
+    "2027-04-23"
+   ],
+   "retake": [
+    "2027-05-03",
+    "2027-05-05"
+   ]
+  },
+  {
+   "n": 11,
+   "topic": "Classes",
+   "homework_due": "2027-04-25",
+   "quiz": null,
+   "retake": null
+  }
+ ],
+ "key_dates": [
+  [
+   "Mon, Feb 15",
+   "No class (Presidents’ Day)"
+  ],
+  [
+   "Tue, Feb 16",
+   "Class meets (Monday schedule)"
+  ],
+  [
+   "Mar 15–19",
+   "Spring break, no classes"
+  ],
+  [
+   "Mon, Mar 22",
+   "Vibe coding project starts"
+  ],
+  [
+   "Wed, Apr 21",
+   "How machine learning and large language models work"
+  ],
+  [
+   "Apr 26 and 28",
+   "Project presentations"
+  ],
+  [
+   "Wed, Apr 28",
+   "Practice final opens"
+  ],
+  [
+   "Sun, May 2",
+   "Vibe coding project due"
+  ],
+  [
+   "Mon, May 3",
+   "Last class: final presentations and review for the final exam"
+  ],
+  [
+   "May 6–12",
+   "Final exam: you book a time on a weekday"
+  ]
+ ]
+}
