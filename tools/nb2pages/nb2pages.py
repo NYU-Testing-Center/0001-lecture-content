@@ -340,7 +340,7 @@ def page_html(i, n, p, lecture_title, slug):
     {run_btn}
     <span class="spacer"></span>
     <label class="keys" title="Editing keys">Keys
-      <select id="keymode"><option value="vim">Vim</option><option value="emacs">Emacs</option><option value="standard">Standard</option></select>
+      <select id="keymode"><option value="standard">Standard</option><option value="vim">Vim</option><option value="emacs">Emacs</option></select>
     </label>
     <button type="button" id="copy">Copy to clipboard</button>
     <button type="button" id="reset" title="Undo your edits and restore the original code">Reset</button>

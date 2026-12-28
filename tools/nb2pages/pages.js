@@ -89,8 +89,7 @@
       });
     });
 
-    // Editing keys: Vim by default; the "Keys" menu switches to Emacs or standard
-    // editing, and the choice is remembered on every page.
+    // Editing keys: standard by default; the "Keys" menu switches to Vim or Emacs, and the choice is remembered on every page.
     var keySelect = document.getElementById("keymode");
     var keyStatus = document.getElementById("keystatus");
     var keyMode = null;
@@ -113,9 +112,9 @@
         });
       }
     }
-    var mode = "vim";
-    try { mode = localStorage.getItem("nb2pages:keymode") || "vim"; } catch (e) {}
-    if (!/^(vim|emacs|standard)$/.test(mode)) mode = "vim";
+    var mode = "standard";
+    try { mode = localStorage.getItem("nb2pages:keymode") || "standard"; } catch (e) {}
+    if (!/^(vim|emacs|standard)$/.test(mode)) mode = "standard";
     keySelect.value = mode;
     keySelect.addEventListener("change", function () { setKeys(keySelect.value); editor.focus(); });
     setKeys(mode);
