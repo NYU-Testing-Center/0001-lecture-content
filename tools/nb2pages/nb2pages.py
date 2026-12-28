@@ -532,7 +532,8 @@ def single_page_html(cells, title):
 """
 
 
-def course_index_html(course, lectures, see_also=()):
+def course_index_html(course, lectures, see_also=(), subtitle=""):
+    subtitle_html = f'<p class="subtitle">{html.escape(subtitle)}</p>\n' if subtitle else ""
     links = " · ".join(f'<a href="{html.escape(url)}">{html.escape(label)} &rarr;</a>' for label, url in see_also)
     see_also_html = f'<p class="see-also">Also: {links}</p>\n' if links else ""
     items = "\n".join(
@@ -551,7 +552,7 @@ def course_index_html(course, lectures, see_also=()):
 <body>
 <main class="toc">
 <h1>{html.escape(course)}</h1>
-<p class="muted">Lecture notes with code you can edit and run in your browser.</p>
+{subtitle_html}<p class="muted">Lecture notes with code you can edit and run in your browser.</p>
 <ul class="lectures">
 {items}
 </ul>
@@ -682,6 +683,11 @@ def main():
         i = args.index("--course")
         course = args[i + 1]
         del args[i:i + 2]
+    subtitle = ""
+    if "--subtitle" in args:
+        i = args.index("--subtitle")
+        subtitle = args[i + 1]
+        del args[i:i + 2]
     see_also = []
     while "--see-also" in args:
         i = args.index("--see-also")
@@ -703,7 +709,7 @@ def main():
                 print(f"{slug}: {st['pages']} pages, {st['code']} code, {st['sql']} as SQL"
                       f" ({st['with_setup']} reuse earlier code, {st['unsupported']} can't run in a browser)")
         with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as fh:
-            fh.write(course_index_html(course, lectures, see_also))
+            fh.write(course_index_html(course, lectures, see_also, subtitle))
         nbs = [open(os.path.join(source, f), encoding="utf-8").read() for f in os.listdir(source) if f.endswith(".ipynb")]
         copy_assets(out, any("fetch_california_housing" in t for t in nbs))
     else:
