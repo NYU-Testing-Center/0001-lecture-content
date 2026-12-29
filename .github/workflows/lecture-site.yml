@@ -32,7 +32,7 @@ jobs:
           key: nb2pages-${{ hashFiles('course/tools/nb2pages/vendor.py') }}
       - name: Build the pages
         run: |
-          pip install --quiet markdown==3.3.4
+          pip install --quiet markdown==3.8.2
           sh course/tools/nb2pages/build_site.sh cs1 "$PWD/course" "$PWD/out/site"
       - name: Send them to the server
         env:
