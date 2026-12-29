@@ -77,6 +77,8 @@ def to_mathml(tex):
             return row(items) if items else "<mrow></mrow>"
         if char in "}^_&":
             raise Unknown(char)
+        if char in "()[]|":
+            return f'<mo stretchy="false">{char}</mo>'
         return f"<mo>{html.escape('−' if char == '-' else char)}</mo>"
 
     def group(end):

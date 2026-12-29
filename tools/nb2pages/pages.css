@@ -312,4 +312,4 @@ ul.meetings li { margin: 0.1em 0; }
 
 /* Formulas (texmath.py) */
 .math { margin: 1em 0; overflow-x: auto; overflow-y: hidden; }
-.math math { font-size: 1.25em; }
+.math math { font-size: 1.25em; font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math; }
