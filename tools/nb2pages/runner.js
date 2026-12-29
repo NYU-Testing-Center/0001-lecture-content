@@ -159,6 +159,13 @@ def _nb2_fresh_dir():
     d = os.path.join(home, "run%d" % _nb2_run_no)
     os.makedirs(d)
     os.chdir(d)
+    # Let a program import a module that it writes, and forget the modules of earlier runs
+    if "" not in sys.path:
+        sys.path.insert(0, "")
+    for name, m in list(sys.modules.items()):
+        if str(getattr(m, "__file__", None) or "").startswith(home + "/run"):
+            del sys.modules[name]
+    importlib.invalidate_caches()
     return d
 
 # ---- SQL pages: run a script statement by statement, like the sqlite3 shell ----
