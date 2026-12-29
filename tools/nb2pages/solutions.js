@@ -32,6 +32,39 @@
     document.body.appendChild(timer);
   }
 
+  // How many students have clicked Save & Grade on this exercise. The server asks PrairieLearn and sends back
+  // only the numbers, and only to the instructor. Until it answers, nothing is shown.
+  function showCount() {
+    var link = document.querySelector('article.text a[href*="/assessment/"]');
+    var m = link && /course_instance\/(\d+)\/assessment\/(\d+)/.exec(link.href);
+    if (!m) return;
+    var url = "/progress/" + m[1] + "/" + m[2] + "?q=" + encodeURIComponent(numbers[0]);
+    var box = null;
+    function ask() {
+      if (document.hidden) return setTimeout(ask, 2000);
+      fetch(url, { credentials: "same-origin", cache: "no-store", redirect: "error" })
+        .then(function (r) { return r.json(); })
+        .then(function (n) {
+          if (typeof n.today !== "number") throw new Error(n.error);
+          if (!box) {
+            box = document.createElement("div");
+            box.className = "exercise-count";
+            document.body.appendChild(box);
+          }
+          box.classList.remove("old");
+          box.textContent = n.today + " submitted";
+          box.title = "Students who clicked Save & Grade on this exercise today: " + n.today + ". On any day: " + n.all + ". (instructor only)";
+        })
+        .catch(function (e) {
+          if (!box) return;
+          box.classList.add("old");
+          box.title = "Not up to date: " + (e.message || "no answer");
+        })
+        .then(function () { setTimeout(ask, box ? 5000 : 30000); });
+    }
+    ask();
+  }
+
   var lecture = document.body.getAttribute("data-page").split("/")[0];
 
   // "python", "sql", or null on a slide without a runnable box
@@ -68,7 +101,7 @@
   fetch("/solutions/" + lecture + ".json", { credentials: "same-origin", cache: "no-store", redirect: "error" })
     .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
     .then(function (answers) {
-      if (lecture !== "review") showTimer();  // review questions are worked through together
+      if (lecture !== "review") { showTimer(); showCount(); }  // review questions are worked through together
       var article = document.querySelector("article.text");
       numbers.forEach(function (n) {
         if (!answers[n]) return;
