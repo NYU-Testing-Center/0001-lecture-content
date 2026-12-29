@@ -11,6 +11,96 @@
     if ((e.key === "ArrowLeft" || e.key === "PageUp") && body.dataset.prev) location.href = body.dataset.prev;
   });
 
+  // The time of day, and full screen (the button, or the F key), in the bar at the top of each slide.
+  // Every slide is its own page, and a browser leaves full screen when the page changes. So the slides are
+  // shown in a frame: the frame stays full screen while the pages inside it change.
+  var full = document.documentElement.classList.contains("full");  // this page is in that frame
+  var root = document.documentElement;
+  var request = root.requestFullscreen || root.webkitRequestFullscreen;
+  function goFull() {
+    var box = document.createElement("div");
+    box.className = "full-box";
+    var frame = document.createElement("iframe");
+    frame.id = "full-screen";
+    frame.title = "Slides";
+    frame.allow = "clipboard-write";
+    box.appendChild(frame);
+    document.body.appendChild(box);
+    frame.addEventListener("load", function () { frame.contentWindow.focus(); });
+    var showing = false;
+    function isFull() { return document.fullscreenElement || document.webkitFullscreenElement; }
+    function show() {
+      if (showing) return;
+      showing = true;
+      box.classList.add("on");
+      handOver(window);
+      frame.src = location.href;
+    }
+    function changed() {
+      if (isFull()) show();
+      else if (showing) leave();
+    }
+    // Load the slide that was showing, with any edits to its code
+    function leave() {
+      var href = location.href;
+      try { href = frame.contentWindow.location.href; handOver(frame.contentWindow); } catch (e) {}
+      if (/^https?:/.test(href) && href !== location.href) location.href = href;
+      else location.reload();
+    }
+    window.nb2pagesLeave = function () {
+      if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else leave();
+    };
+    document.addEventListener("fullscreenchange", changed);
+    document.addEventListener("webkitfullscreenchange", changed);
+    // Where the browser has no full screen (iPhones) or refuses it, the slides fill the window instead.
+    try {
+      var asked = request.call(box);
+      if (asked && asked.catch) asked.catch(show);
+    } catch (e) { return show(); }
+    setTimeout(show, 1500);
+  }
+  // Keep the exercise timer (solutions.js) going when the same slide is loaded again
+  function handOver(from) {
+    if (!from.nb2pagesStarted) return;
+    try { sessionStorage.setItem("nb2pages:timer", JSON.stringify({ page: from.document.body.dataset.page, started: from.nb2pagesStarted, at: Date.now() })); } catch (e) {}
+  }
+  function toggleFull() { if (full) parent.nb2pagesLeave(); else goFull(); }
+
+  var bar = document.querySelector("body.slide > header");
+  if (bar) {
+    var time = document.createElement("span");
+    time.className = "clock";
+    time.title = "The time now";
+    (function tick() {
+      time.textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      setTimeout(tick, 1000);
+    })();
+    bar.appendChild(time);
+    if (full || window.parent === window) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "full-btn";
+      btn.title = full ? "Leave full screen (F or Esc)" : "Full screen (F)";
+      btn.setAttribute("aria-label", full ? "Leave full screen" : "Full screen");
+      btn.innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="' +
+        (full ? "M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5" : "M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5") + '"/></svg>';
+      btn.addEventListener("click", toggleFull);
+      bar.appendChild(btn);
+      document.addEventListener("keydown", function (e) {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || !(/^f$/i.test(e.key) || full && e.key === "Escape")) return;
+        var t = e.target;
+        if (t && (t.closest && t.closest("#editor") || /INPUT|TEXTAREA|SELECT/.test(t.tagName))) return;
+        toggleFull();
+      });
+    }
+  }
+  // Other sites open in a new tab, because many of them refuse to be shown in a frame
+  if (full) document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (a && a.origin !== location.origin) { a.target = "_blank"; a.rel = "noopener"; }
+  }, true);
+
   // The runnable box. solutions.js calls this too, for exercise slides that come without a box.
   window.nb2pagesBox = setUpBox;
   setUpBox();
@@ -44,8 +134,8 @@
       value: saved !== null ? saved : original,
       language: isSQL ? "sql" : "python",
       theme: "vs",
-      fontSize: 18,
-      lineHeight: 27,
+      fontSize: full ? 23 : 18,
+      lineHeight: full ? 34 : 27,
       tabSize: 4,
       insertSpaces: true,
       minimap: { enabled: false },
@@ -59,7 +149,7 @@
     // Grow the editor with its content (up to 70% of the window), so short snippets stay short.
     function fit() {
       var h = Math.min(editor.getContentHeight(), Math.round(window.innerHeight * 0.7));
-      host.style.height = Math.max(h, 4 * 27 + 24) + "px";
+      host.style.height = Math.max(h, 4 * (full ? 34 : 27) + 24) + "px";
       editor.layout();
     }
     editor.onDidContentSizeChange(fit);

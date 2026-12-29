@@ -471,6 +471,7 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(p["title"])} · {html.escape(lecture_title)}</title>
 <link rel="stylesheet" href="../assets/pages.css">
+<script>if (window.frameElement && frameElement.id === "full-screen") document.documentElement.className = "full";</script>
 </head>
 <body class="slide" style="--slide: {color}" data-page="{slug}/{i}" data-prev="{prev_link}" data-next="{next_link}">
 <header>

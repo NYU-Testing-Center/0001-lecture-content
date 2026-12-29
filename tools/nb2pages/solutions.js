@@ -11,7 +11,13 @@
   if (!numbers.length) return;
   // Time since the slide was loaded (also when the browser brings the page back with Back or Next)
   var started = Date.now();
-  window.addEventListener("pageshow", function (e) { if (e.persisted) started = Date.now(); });
+  try {  // going in or out of full screen loads the slide again: carry on from the same time (pages.js)
+    var before = JSON.parse(sessionStorage.getItem("nb2pages:timer") || "null");
+    sessionStorage.removeItem("nb2pages:timer");
+    if (before && before.page === document.body.dataset.page && Date.now() - before.at < 10000) started = before.started;
+  } catch (e) {}
+  window.nb2pagesStarted = started;
+  window.addEventListener("pageshow", function (e) { if (e.persisted) window.nb2pagesStarted = started = Date.now(); });
   function showTimer() {
     var timer = document.createElement("div");
     timer.className = "exercise-timer";

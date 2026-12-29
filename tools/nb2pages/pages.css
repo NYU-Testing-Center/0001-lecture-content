@@ -313,3 +313,20 @@ ul.meetings li { margin: 0.1em 0; }
 /* Formulas (texmath.py) */
 .math { margin: 1em 0; overflow-x: auto; overflow-y: hidden; }
 .math math { font-size: 1.25em; font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math; }
+
+/* The time of day and the full-screen button in the top bar, and full screen itself (pages.js) */
+header .clock { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; }
+header .full-btn { display: inline-flex; padding: 0.3em; border: 0; border-radius: 6px; background: none; color: #fff; cursor: pointer; }
+header .full-btn:hover { background: rgba(255, 255, 255, 0.2); }
+header .full-btn:focus-visible { outline: 3px solid #f5c518; outline-offset: 1px; }
+.full-box { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100%; background: #fff; }
+.full-box:not(.on) { opacity: 0; pointer-events: none; }
+body:has(> .full-box.on) { overflow: hidden; }
+.full-box iframe { display: block; width: 100%; height: 100%; border: 0; }
+.full body { font-size: clamp(20px, 8px + 1.15vw, 36px); }
+.full main, .full nav { max-width: min(1700px, 92vw); }
+.full .output .out { font-size: 20px; }
+.full .solution pre code { font-size: 20px; }
+@media (max-width: 40em) { header .start { display: none; } }
+.full header { position: sticky; top: 0; z-index: 20; }
+.full { scroll-padding-top: 4.5rem; }
