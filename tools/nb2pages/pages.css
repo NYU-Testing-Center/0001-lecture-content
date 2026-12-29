@@ -256,6 +256,8 @@ ul.meetings li { margin: 0.1em 0; }
 .toc .timeline li:not(.lecture):not(.week) { font-size: 0.9em; }
 .toc .timeline .hw { background: #eef5fb; }
 .toc .timeline .quiz { background: #fbdcb5; box-shadow: inset 4px 0 #c05a00; }
+.toc .timeline .module { background: #e9f5ec; }
+.toc .timeline .links { font-size: 0.85em; margin-left: 0.4em; white-space: nowrap; }
 .toc .timeline .retake { background: #fbfaf8; }
 .toc .timeline .key { background: #f3eef8; }
 @media (max-width: 40em) { .toc .timeline li { grid-template-columns: 1fr; } .toc .timeline .when br { display: none; } .toc .timeline .when .sec { margin-right: 0.6em; } }

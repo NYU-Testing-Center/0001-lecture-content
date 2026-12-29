@@ -531,11 +531,22 @@ def assistants_html(css="assistants"):
     return f'<ul class="{css}">{"".join(groups)}</ul>'
 
 
-def single_page_html(cells, title):
+def modules_html(modules):
+    """The video modules, with a link to each video, and when each one's quiz is due (for the syllabus)."""
+    rows = "".join(
+        f'<tr><td><a href="{html.escape(m["videos_url"])}">Module {m["n"]}: {html.escape(m["title"])}</a></td>'
+        f'<td>{"<br>".join(f"""<a href="{html.escape(u)}">{html.escape(t)}</a>""" for t, u in m["videos"])}</td>'
+        f'<td><a href="{html.escape(m["quiz_url"])}">Quiz {m["n"]}</a><br>{day(m["due"])}</td></tr>\n' for m in modules["list"])
+    return f'<table>\n<thead><tr><th>Module</th><th>Videos</th><th>Quiz due</th></tr></thead>\n<tbody>\n{rows}</tbody>\n</table>'
+
+
+def single_page_html(cells, title, schedule=None):
     """A whole notebook on one page, with links to its sections at the top (the syllabus)."""
     text = "\n\n".join(src(c) for c in cells if c["cell_type"] == "markdown" and slide_type(c) != "skip")
     if ASSISTANTS:   # the notebook has a stand-in line, marked with a comment
         text = re.sub(r"<!-- course-assistants -->.*", lambda _: "The course assistants are:\n\n" + assistants_html(), text)
+    if (schedule or {}).get("modules"):
+        text = re.sub(r"<!-- modules -->.*", lambda _: modules_html(schedule["modules"]), text)
     md = markdown.Markdown(extensions=["fenced_code", "tables", "sane_lists", "toc"])
     body = md.convert(loosen_lists(text))
     links = "\n".join(f'<li><a href="#{t["id"]}">{t["name"]}</a></li>' for t in md.toc_tokens)
@@ -590,7 +601,7 @@ def timeline_html(lectures, schedule, readings=None):
     undated, last = [], None
     for slug, title, n_pages, minutes in lectures:
         item = lecture_item(slug, title, n_pages, minutes)
-        if slug in readings:
+        if slug in readings or slug == "syllabus":
             continue
         n = str(int(slug.split("-")[1]))
         days = [(sec["lectures"][n][0], sec["name"]) for sec in schedule.get("sections", []) if n in sec["lectures"]]
@@ -609,6 +620,10 @@ def timeline_html(lectures, schedule, readings=None):
             rows.append((w["quiz"][0], 0, "quiz", date_range(w["quiz"]), f'<b>Quiz {w["n"]}:</b> {html.escape(w["topic"])}'))
         if w["retake"]:
             rows.append((w["retake"][0], 0.5, "retake", date_range(w["retake"]), f'Quiz {w["n"]} retake'))
+    for m in schedule.get("modules", {}).get("list", []):
+        rows.append((m["due"], 4, "module", day(m["due"]),
+                     f'<b>Module {m["n"]} quiz due:</b> {html.escape(m["title"])} <span class="links"><a href="{html.escape(m["videos_url"])}">Videos</a>'
+                     f' · <a href="{html.escape(m["quiz_url"])}">Quiz on Brightspace</a></span>'))
     for start, end, text in schedule.get("key_dates", []):
         rows.append((start, 3, "key", day(start) if not end else date_range([start, end]), html.escape(text)))
     rows.sort(key=lambda r: (r[0], r[1]))
@@ -642,7 +657,15 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None,
         contact += f'<div class="contact"><b>Course assistants</b>{assistants_html()}</div>\n'
     note = ('<p class="muted times">All dates are tentative. Homework is due on Sundays. You take quizzes, retakes and the final exam in the testing '
             'center, at a time you book in PrairieTest. Each quiz covers the homework with the same number. The time next to each lecture '
-            'is a rough estimate that includes the exercises, and we may not finish all of them in class.</p>\n' if schedule else "")
+            'is a rough estimate that includes the exercises, and we may not finish all of them in class.'
+            + (" Watch each module's videos before you take its quiz on Brightspace. Module quizzes are due on Tuesdays at 11:59 PM."
+               if schedule.get("modules") else "") + '</p>\n' if schedule else "")
+    top = []
+    if any(l[0] == "syllabus" for l in lectures):
+        top.append('<a class="btn primary" href="syllabus/index.html">Syllabus</a>')
+    if schedule.get("modules"):
+        top.append(f'<a class="btn" href="{html.escape(schedule["modules"]["all_videos"])}">Module videos</a>')
+    top_html = f'<p class="top-links">{" ".join(top)}</p>\n' if top else ""
     subtitle_html = f'<p class="subtitle">{html.escape(subtitle)}</p>\n' if subtitle else ""
     links = " · ".join(f'<a href="{html.escape(url)}">{html.escape(label)} &rarr;</a>' for label, url in see_also)
     see_also_html = f'<p class="see-also">Also: {links}</p>\n' if links else ""
@@ -657,7 +680,7 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None,
 <body>
 <main class="toc">
 <h1>{html.escape(course)}</h1>
-{subtitle_html}{contact}<p class="muted">Lecture notes with code you can edit and run in your browser.</p>
+{subtitle_html}{contact}{top_html}<p class="muted">Lecture notes with code you can edit and run in your browser.</p>
 {note}<ul class="timeline">
 {timeline_html(lectures, schedule, readings)}
 </ul>
@@ -698,7 +721,7 @@ def build_lecture(nb_path, out_dir):
         title = lecture_title_for(nb_path)
         os.makedirs(out_dir, exist_ok=True)
         with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as fh:
-            fh.write(single_page_html(cells, title))
+            fh.write(single_page_html(cells, title, schedule_for(os.path.dirname(os.path.abspath(nb_path)))))
         return title, {"pages": 1, "minutes": 0, "code": 0, "sql": 0, "with_setup": 0, "unsupported": 0}
     nb_dir = os.path.dirname(os.path.abspath(nb_path))
     m = re.search(r"\]\((https://colab\.research\.google\.com/[^)]+)\)", "\n".join(src(c) for c in cells))
@@ -828,8 +851,8 @@ def main():
     if os.path.isdir(source):
         lectures = []
         for f in sorted(os.listdir(source)):
-            if re.match(r"(lecture|reading)-\d+.*\.ipynb$", f):
-                slug = re.match(r"(lecture|reading)-\d+", f).group(0)
+            if re.match(r"((lecture|reading)-\d+.*|syllabus)\.ipynb$", f):
+                slug = re.match(r"(lecture|reading)-\d+|syllabus", f).group(0)
                 title, st = build_lecture(os.path.join(source, f), os.path.join(out, slug))
                 lectures.append((slug, title, st["pages"], st["minutes"]))
                 print(f"{slug}: {st['pages']} pages, {st['code']} code, {st['sql']} as SQL"

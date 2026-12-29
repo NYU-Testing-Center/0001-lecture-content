@@ -276,5 +276,257 @@
    "2027-05-12",
    "Final exam: you book a time on a weekday"
   ]
- ]
+ ],
+ "modules": {
+  "all_videos": "https://stream.nyu.edu/channel/channelid/306991832",
+  "list": [
+   {
+    "n": 1,
+    "title": "Introduction",
+    "videos_url": "https://stream.nyu.edu/playlist/dedicated/306991832/1_ig7eq1jm/",
+    "quiz_url": "https://brightspace.nyu.edu/d2l/lms/quizzing/user/quiz_summary.d2l?ou=670818&qi=547568",
+    "due": "2027-02-02",
+    "videos": [
+     [
+      "Using IDLE",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_ig7eq1jm/1_glys51ub"
+     ],
+     [
+      "Printing Strings",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_ig7eq1jm/1_pzpj23jq"
+     ],
+     [
+      "Variables",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_ig7eq1jm/1_ol2khppz"
+     ],
+     [
+      "Working with Numeric Data",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_ig7eq1jm/1_xo8cp6ia"
+     ]
+    ]
+   },
+   {
+    "n": 2,
+    "title": "Python Basics",
+    "videos_url": "https://stream.nyu.edu/playlist/dedicated/306991832/1_pgcu1scw/",
+    "quiz_url": "https://brightspace.nyu.edu/d2l/lms/quizzing/user/quiz_summary.d2l?ou=670818&qi=547569",
+    "due": "2027-02-09",
+    "videos": [
+     [
+      "Data Types",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_pgcu1scw/1_c2woa675"
+     ],
+     [
+      "Operators",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_pgcu1scw/1_pkna9c0h"
+     ],
+     [
+      "Formatting",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_pgcu1scw/1_7glcn0f9"
+     ],
+     [
+      "Coding Errors",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_pgcu1scw/1_unoyt0i1"
+     ],
+     [
+      "Commenting Code",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_pgcu1scw/1_ufomkep3"
+     ]
+    ]
+   },
+   {
+    "n": 3,
+    "title": "Conditional Logic",
+    "videos_url": "https://stream.nyu.edu/playlist/dedicated/306991832/1_gm6t0b7p/",
+    "quiz_url": "https://brightspace.nyu.edu/d2l/lms/quizzing/user/quiz_summary.d2l?ou=670818&qi=547570",
+    "due": "2027-02-16",
+    "videos": [
+     [
+      "Boolean Data",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_gm6t0b7p/1_vk58cl6k"
+     ],
+     [
+      "Conditional Logic",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_gm6t0b7p/1_dezvg9dz"
+     ],
+     [
+      "Importing Modules",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_gm6t0b7p/1_01uwiw1e"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "title": "While Loops",
+    "videos_url": "https://stream.nyu.edu/playlist/dedicated/306991832/1_ullmbeie/",
+    "quiz_url": "https://brightspace.nyu.edu/d2l/lms/quizzing/user/quiz_summary.d2l?ou=670818&qi=547571",
+    "due": "2027-02-23",
+    "videos": [
+     [
+      "Introduction to Loops",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_ullmbeie/1_l43a8pf2"
+     ],
+     [
+      "Controlling While Loops",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_ullmbeie/1_7l2s0wyw"
+     ],
+     [
+      "Data Validation",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_ullmbeie/1_lkg7umi1"
+     ]
+    ]
+   },
+   {
+    "n": 5,
+    "title": "For Loops",
+    "videos_url": "https://stream.nyu.edu/playlist/dedicated/306991832/1_wbvb3ll2/",
+    "quiz_url": "https://brightspace.nyu.edu/d2l/lms/quizzing/user/quiz_summary.d2l?ou=670818&qi=547572",
+    "due": "2027-03-02",
+    "videos": [
+     [
+      "For Loop Basics",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_wbvb3ll2/1_k2o9lwzm"
+     ],
+     [
+      "The Range Function",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_wbvb3ll2/1_9nll04mx"
+     ],
+     [
+      "Nested Loops",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_wbvb3ll2/1_j8r0rndh"
+     ]
+    ]
+   },
+   {
+    "n": 6,
+    "title": "Functions",
+    "videos_url": "https://stream.nyu.edu/playlist/dedicated/306991832/1_d3v8xd4m/",
+    "quiz_url": "https://brightspace.nyu.edu/d2l/lms/quizzing/user/quiz_summary.d2l?ou=670818&qi=547573",
+    "due": "2027-03-09",
+    "videos": [
+     [
+      "Writing Functions",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_d3v8xd4m/1_c2ichzyi"
+     ],
+     [
+      "Local Variables",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_d3v8xd4m/1_c8oziwjg"
+     ],
+     [
+      "Function Arguments",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_d3v8xd4m/1_k8w4pwzm"
+     ],
+     [
+      "Return Values",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_d3v8xd4m/1_uhwpi0ot"
+     ]
+    ]
+   },
+   {
+    "n": 7,
+    "title": "Strings",
+    "videos_url": "https://stream.nyu.edu/playlist/dedicated/306991832/1_lmtqhgcx/",
+    "quiz_url": "https://brightspace.nyu.edu/d2l/lms/quizzing/user/quiz_summary.d2l?ou=670818&qi=547574",
+    "due": "2027-03-23",
+    "videos": [
+     [
+      "String Basics",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_lmtqhgcx/1_k4s3jokt"
+     ],
+     [
+      "String Indexing and Slicing",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_lmtqhgcx/1_0b6hdn02"
+     ],
+     [
+      "String Methods",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_lmtqhgcx/1_hkpo87av"
+     ]
+    ]
+   },
+   {
+    "n": 8,
+    "title": "Lists",
+    "videos_url": "https://stream.nyu.edu/playlist/dedicated/306991832/1_pmbskq69/",
+    "quiz_url": "https://brightspace.nyu.edu/d2l/lms/quizzing/user/quiz_summary.d2l?ou=670818&qi=547575",
+    "due": "2027-03-30",
+    "videos": [
+     [
+      "List Basics",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_pmbskq69/1_afsexu4g"
+     ],
+     [
+      "List Indexing and Slicing",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_pmbskq69/1_9tvkxsju"
+     ],
+     [
+      "List Iteration",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_pmbskq69/1_14uu7fhv"
+     ],
+     [
+      "List Methods",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_pmbskq69/1_e84thadc"
+     ]
+    ]
+   },
+   {
+    "n": 9,
+    "title": "File Input and Output",
+    "videos_url": "https://stream.nyu.edu/playlist/dedicated/306991832/1_y0zdm6di/",
+    "quiz_url": "https://brightspace.nyu.edu/d2l/lms/quizzing/user/quiz_summary.d2l?ou=670818&qi=547576",
+    "due": "2027-04-06",
+    "videos": [
+     [
+      "Basic File I/O",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_y0zdm6di/1_ap591gsu"
+     ],
+     [
+      "Writing Data to a File",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_y0zdm6di/1_6kt6lljy"
+     ],
+     [
+      "Basic Exception Handling",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_y0zdm6di/1_cpkzl6d0"
+     ]
+    ]
+   },
+   {
+    "n": 10,
+    "title": "Dictionaries",
+    "videos_url": "https://stream.nyu.edu/playlist/dedicated/306991832/1_7cv62wsd/",
+    "quiz_url": "https://brightspace.nyu.edu/d2l/lms/quizzing/user/quiz_summary.d2l?ou=670818&qi=547577",
+    "due": "2027-04-13",
+    "videos": [
+     [
+      "Dictionary Basics",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_7cv62wsd/1_siebt2ua"
+     ],
+     [
+      "Dictionary Methods",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_7cv62wsd/1_ihrkiccu"
+     ]
+    ]
+   },
+   {
+    "n": 11,
+    "title": "Object-Oriented Programming",
+    "videos_url": "https://stream.nyu.edu/playlist/dedicated/306991832/1_heua0rz3/",
+    "quiz_url": "https://brightspace.nyu.edu/d2l/lms/quizzing/user/quiz_summary.d2l?ou=670818&qi=547578",
+    "due": "2027-04-20",
+    "videos": [
+     [
+      "Object Oriented Programming Basics",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_heua0rz3/1_bwktk33i"
+     ],
+     [
+      "Classes, Constructors and Instance Variables",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_heua0rz3/1_nw5m6yf3"
+     ],
+     [
+      "Methods",
+      "https://stream.nyu.edu/playlist/dedicated/306991832/1_heua0rz3/1_eqmlhs62"
+     ]
+    ]
+   }
+  ]
+ }
 }
