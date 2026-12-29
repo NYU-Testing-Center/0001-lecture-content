@@ -130,6 +130,8 @@ nav {
 .output .rich thead th { border-bottom: 2px solid #cbbfd9; }
 .output .rich tbody tr:nth-child(odd) { background: #f8f5fb; }
 .output .rich img { max-width: 100%; display: block; }
+.output .rich.turtle { width: fit-content; max-width: 100%; box-sizing: border-box; }
+.output .rich canvas.turtle { max-width: 100%; display: block; border: 1px solid #ded5e8; }
 .output .rich p { margin: 0.3em 0 0; color: var(--muted); }
 .output .err { color: #ff9b8f; }
 .output .echo { color: #b7f0c3; }

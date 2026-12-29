@@ -55,9 +55,8 @@ MONACO = f"../assets/vendor/{vendor.MONACO_DIR}/vs"
 UNSUPPORTED = {
     "neo4j": "This example talks to a Neo4j server, so it can't run in the browser. Run it in Colab or on your own computer.",
     "py2neo": "This example talks to a Neo4j server, so it can't run in the browser. Run it in Colab or on your own computer.",
-    "ColabTurtlePlus": "Turtle graphics only work inside Colab, so this example can't run here. Try it in Colab or Replit.",
-    "ColabTurtle": "Turtle graphics only work inside Colab, so this example can't run here. Try it in Colab or Replit.",
-    "turtle": "Turtle graphics need a desktop window, so this example can't run here. Try it in Replit.",
+    "ColabTurtlePlus": "This version of turtle only works inside Colab. Use \"from turtle import *\" here instead.",
+    "ColabTurtle": "This version of turtle only works inside Colab. Use \"from turtle import *\" here instead.",
     "tkinter": "This example opens a desktop window, so it can't run in the browser.",
     "shelve": "shelve needs a database module (dbm) that the browser version of Python doesn't include. Run this example in Colab or on your own computer.",
     "dbm": "The browser version of Python doesn't include the dbm module. Run this example in Colab or on your own computer.",
@@ -487,6 +486,7 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
 {nav_html}
 <script>window.MONACO_BASE = "{MONACO}";</script>
 <script src="{MONACO}/loader.js"></script>
+<script src="../assets/turtle.js"></script>
 <script src="../assets/pages.js"></script>
 <script src="../assets/account.js" defer></script>
 <script src="../assets/solutions.js" defer></script>
@@ -847,7 +847,7 @@ def copy_assets(web_root, needs_cal_housing=False, source=""):
         if os.path.isdir(name):
             shutil.rmtree(at, ignore_errors=True)
             shutil.copytree(name, at, ignore=shutil.ignore_patterns(".*"))
-    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js"):
+    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js", "turtle.js", "turtle.py"):
         shutil.copy(os.path.join(HERE, name), os.path.join(assets, name))
     # Answers to the Cypher queries on the slides, shown while the Neo4j server is off (graph.js)
     answers = os.path.join(source if os.path.isdir(source) else os.path.dirname(source), "neo4j-saved.json")

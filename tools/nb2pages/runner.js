@@ -68,6 +68,13 @@ self.nb2_img = (b64) => {
   postMessage({ type: "img", png: String(b64) });
 };
 
+// Steps of a turtle drawing, from turtle.py (a JSON list).
+self.nb2_turtle = (steps) => {
+  if (needInput) return;
+  flush();
+  postMessage({ type: "turtle", steps: String(steps) });
+};
+
 const HELPERS = `
 import sys, os, io, re, base64, shutil, builtins, importlib.util
 import js
@@ -112,6 +119,25 @@ def _nb2_prepare_mpl():
     import matplotlib.pyplot as plt
     plt.show = lambda *a, **k: _nb2_figs()
     _nb2_mpl_ready = True
+
+# Let the turtle finish drawing before the program waits (sleep, input) or ends.
+def _nb2_turtle_finish():
+    m = sys.modules.get("turtle")
+    if m is not None:
+        m._finish()
+
+def _nb2_prepare_turtle():
+    import time
+    if hasattr(time.sleep, "_nb2_original"):
+        return
+    def wrap(f):
+        def g(*args, **kw):
+            _nb2_turtle_finish()
+            return f(*args, **kw)
+        g._nb2_original = f
+        return g
+    time.sleep = wrap(time.sleep)
+    builtins.input = wrap(builtins.input)
 
 PIP_NAMES = {"sklearn": "scikit-learn", "bs4": "beautifulsoup4", "PIL": "pillow", "yaml": "pyyaml"}
 def _nb2_missing(src):
@@ -207,7 +233,10 @@ def _nb2_sql(script, conn):
     return errors
 
 async def _nb2_exec(src, ns, show_last):
-    res = await eval_code_async(_nb2_clean(src), ns, return_mode="last_expr", filename="<exec>")
+    try:
+        res = await eval_code_async(_nb2_clean(src), ns, return_mode="last_expr", filename="<exec>")
+    finally:
+        _nb2_turtle_finish()
     if show_last and res is not None:
         _nb2_display(res)
     _nb2_figs()
@@ -245,6 +274,8 @@ const ready = loadPyodide({ indexURL: PYODIDE }).then(async (p) => {
 
 // Drop Pyodide's own frames from tracebacks so students see only their code.
 function tidyError(msg) {
+  // ... and those of our turtle module: its lines and the code shown under them
+  msg = String(msg).replace(/^  File "\/home\/pyodide\/nb2lib\/.*\n(    .*\n)*/gm, "");
   const lines = String(msg).split("\n");
   const first = lines.findIndex((l) => l.includes('File "<exec>"'));
   if (lines[0].startsWith("Traceback") && first > 0) return [lines[0], ...lines.slice(first)].join("\n");
@@ -253,7 +284,23 @@ function tidyError(msg) {
 
 function status(text) { postMessage({ type: "status", text }); }
 
+// Python's turtle module needs a desktop window. Ours (turtle.py) draws on the page.
+async function ensureTurtle(allCode) {
+  if (!/^\s*(from|import)\s[^#\n]*\bturtle\b/m.test(allCode)) return;
+  const file = "/home/pyodide/nb2lib/turtle.py";
+  if (!py.FS.analyzePath(file).exists) {
+    const r = await fetch(new URL("turtle.py", self.location.href));
+    if (!r.ok) throw new Error("Could not load the turtle module (" + r.status + ")");
+    py.FS.mkdirTree("/home/pyodide/nb2lib");
+    py.FS.writeFile(file, await r.text());
+    py.runPython("import sys, importlib; sys.path.insert(0, '/home/pyodide/nb2lib'); importlib.invalidate_caches(); _nb2_prepare_turtle()");
+  }
+  // Every run starts with an empty screen.
+  py.runPython("import sys; sys.modules.pop('turtle', None)");
+}
+
 async function ensurePackages(allCode) {
+  await ensureTurtle(allCode);
   // Packages in the site's copy of Pyodide (numpy, pandas, matplotlib, scikit-learn, seaborn, ...)
   allCode = allCode.replace(/^(\s*)[%!].*$/gm, "$1pass");
   await py.loadPackagesFromImports(allCode, {
@@ -339,6 +386,11 @@ async function stageFiles(dir, files) {
   }
 }
 
+function setSilent(on) {
+  silent = on;
+  if (py) py.runPython("import sys; sys._nb2_silent = " + (on ? "True" : "False"));
+}
+
 onmessage = async (e) => {
   const msg = e.data;
   if (msg.type !== "run") return;
@@ -347,7 +399,7 @@ onmessage = async (e) => {
   skip = msg.skip || 0;
   skipRich = msg.skipRich || 0;
   needInput = false;
-  silent = false;
+  setSilent(false);
   await ready;
   const t0 = performance.now();
   const setup = msg.setup || [];
@@ -363,19 +415,19 @@ onmessage = async (e) => {
     py.runPython("import random as _r; _r.seed(" + (msg.seed | 0) + "); del _r", { globals: ns });
     const runIn = py.runPython("_nb2_exec");
 
-    silent = true;
+    setSilent(true);
     for (const s of setup) {
       try { await runIn(s.code, ns, false); }
       catch (err) { postMessage({ type: "setup-error", page: s.page, error: tidyError(err.message || err) }); }
       py.runPython("import sys; m = sys.modules.get('matplotlib.pyplot'); m and m.close('all')");
     }
-    silent = false;
+    setSilent(false);
 
     if (msg.lang === "sql") {
       // The Python that only opens the database (connect, scratch copies) runs unseen first.
-      silent = true;
+      setSilent(true);
       if (msg.prelude) await runIn(msg.prelude, ns, false);
-      silent = false;
+      setSilent(false);
       const conn = ns.get(msg.conn);
       if (!conn) throw new Error("The database connection '" + msg.conn + "' wasn't set up.");
       const errs = py.globals.get("_nb2_sql")(msg.code, conn);
@@ -388,7 +440,7 @@ onmessage = async (e) => {
     flush();
     postMessage({ type: "done", ok: true, ms: performance.now() - t0 });
   } catch (err) {
-    silent = false;
+    setSilent(false);
     if (needInput) { flush(); postMessage({ type: "need-input" }); return; }
     emit(decoder.decode());
     flush();

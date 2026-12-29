@@ -206,6 +206,20 @@
     if (!isSQL) outputBox.scrollTop = outputBox.scrollHeight;
   }
 
+  // Turtle drawings (turtle.py in the worker, turtle.js here), one per run
+  var picture = null;
+  function turtle(steps) {
+    if (!picture) {
+      var box = document.createElement("div");
+      box.className = "rich turtle";
+      out.appendChild(box);
+      // (replaceChildren: a program that is run again to answer input() starts over)
+      picture = window.turtlePicture(function (canvas) { box.replaceChildren(canvas); });
+    }
+    picture.add(steps);
+  }
+  function stopTurtle() { if (picture) picture.stop(); picture = null; }
+
   function write(text, cls) {
     if (out.textContent.length > MAX_OUT) return;
     var span = document.createElement("span");
@@ -254,6 +268,8 @@
       } else if (m.type === "html" || m.type === "img") {
         this.richCount++;
         rich(m);
+      } else if (m.type === "turtle") {
+        turtle(JSON.parse(m.steps));
       } else if (m.type === "setup-error") {
         write("(The earlier code on page " + m.page + " that this example builds on raised an error:\n" +
               m.error.replace(/\n?$/, "\n") + ")\n", "err");
@@ -276,6 +292,7 @@
       this.progLen = 0;
       this.richCount = 0;
       this.seed = Math.floor(Math.random() * 2147483647);
+      stopTurtle();
       out.textContent = "";
       outputBox.hidden = false;
       outputBox.classList.remove("idle");
@@ -357,6 +374,7 @@
       var field = out.querySelector("input.stdin");
       if (field) field.remove();
       this.pendingInput = null;
+      stopTurtle();
       this.worker.terminate();
       this.worker = null;
       this.busy = false;
