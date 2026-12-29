@@ -1,4 +1,4 @@
-﻿Boston Americans
+Boston Americans
 New York Giants
 Chicago White Sox
 Chicago Cubs
@@ -102,3 +102,21 @@ Chicago White Sox
 St. Louis Cardinals
 Boston Red Sox
 Philadelphia Phillies
+New York Yankees
+San Francisco Giants
+St. Louis Cardinals
+San Francisco Giants
+Boston Red Sox
+San Francisco Giants
+Kansas City Royals
+Chicago Cubs
+Houston Astros
+Boston Red Sox
+Washington Nationals
+Los Angeles Dodgers
+Atlanta Braves
+Houston Astros
+Texas Rangers
+Los Angeles Dodgers
+Los Angeles Dodgers
+Milwaukee Brewers
