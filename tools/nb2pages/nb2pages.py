@@ -11,7 +11,7 @@ build), the pictures, the data files and the datasets page. Serve them over http
 
 Usage:
     # every lecture-*.ipynb in a folder, plus a contents page:
-    python3 tools/nb2pages/nb2pages.py notebooks web --course "CS 1: Intro to Computer Programming"
+    python3 tools/nb2pages/nb2pages.py notebooks web --course "CS 1: Introduction to Computer Programming with AI Assistance"
     # ...with a link on the contents page to another course's site (repeatable):
     python3 tools/nb2pages/nb2pages.py notebooks web --course "CS 1: ..." \
         --see-also "CS 0479 — Data Management and Analysis=https://dma.mattzeidenberg.com/"
@@ -197,7 +197,10 @@ def slide_minutes(pages):
     for text, row in zip(texts, rows):
         here = set(EXERCISE_LINK.findall(text))
         stated = re.search(r"^\*(\d+) minutes?\*\s*$", text, re.M)
-        if row:
+        planned = re.search(r'data-minutes="(\d+)"', text)  # a review question: the time isn't shown on the slide
+        if planned:
+            minutes.append(int(planned.group(1)))
+        elif row:
             minutes.append(1 + sum(int(m) for k, m in row.items() if k not in own_page))
         elif stated and (here or "data-exercise=" in text or "syllabus" in text):
             minutes.append(int(stated.group(1)))
@@ -507,7 +510,7 @@ def meetings_html(sections, n=None):
     return f'<ul class="meetings">{"".join(rows)}</ul>\n' if rows else ""
 
 
-def lecture_index_html(pages, lecture_title, colab_url, meetings=""):
+def lecture_index_html(pages, lecture_title, meetings=""):
     items = "\n".join(
         f'<li><a href="page-{i:02d}.html">{html.escape(p["title"])}'
         f'{" <span class=muted>(continued)</span>" if p["cont"] else ""}</a>'
@@ -515,7 +518,6 @@ def lecture_index_html(pages, lecture_title, colab_url, meetings=""):
         f' <span class=at>{clock(p["start"])}</span></li>'
         for i, p in enumerate(pages, 1)
     )
-    colab = f'<p class="muted"><a href="{colab_url}">Open the original notebook in Colab</a></p>' if colab_url else ""
     start = '<p><a class="btn primary" href="page-01.html">Start &rarr;</a></p>' if pages else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -534,7 +536,6 @@ def lecture_index_html(pages, lecture_title, colab_url, meetings=""):
 <ol>
 {items}
 </ol>
-{colab}
 </main>
 <script src="../assets/pages.js"></script>
 <script src="../assets/account.js" defer></script>
@@ -629,7 +630,7 @@ def timeline_html(lectures, schedule, readings=None):
     undated, last = [], None
     for slug, title, n_pages, minutes in lectures:
         item = lecture_item(slug, title, n_pages, minutes)
-        if slug in readings or slug == "syllabus":
+        if slug in readings or slug in ("syllabus", "review"):
             continue
         n = str(int(slug.split("-")[1]))
         days = [(sec["lectures"][n][0], sec["name"]) for sec in schedule.get("sections", []) if n in sec["lectures"]]
@@ -652,8 +653,10 @@ def timeline_html(lectures, schedule, readings=None):
         rows.append((m["due"], 4, "module", day(m["due"]),
                      f'<b>Module {m["n"]} quiz due:</b> {html.escape(m["title"])} <span class="links"><a href="{html.escape(m["videos_url"])}">Videos</a>'
                      f' · <a href="{html.escape(m["quiz_url"])}">Quiz on Brightspace</a></span>'))
-    for start, end, text in schedule.get("key_dates", []):
-        rows.append((start, 3, "key", day(start) if not end else date_range([start, end]), html.escape(text)))
+    for start, end, text, *page in schedule.get("key_dates", []):  # page: the slides for that day, such as "review"
+        x = next((l for l in lectures if page and l[0] == page[0]), None)
+        item = lecture_item(x[0], text, x[2], x[3]) if x else html.escape(text)
+        rows.append((start, 3, "key", day(start) if not end else date_range([start, end]), item))
     rows.sort(key=lambda r: (r[0], r[1]))
     out, week = list(undated), None
     number = 0  # weeks of class; spring break isn't counted
@@ -753,8 +756,6 @@ def build_lecture(nb_path, out_dir):
             fh.write(single_page_html(cells, title, schedule_for(os.path.dirname(os.path.abspath(nb_path)))))
         return title, {"pages": 1, "minutes": 0, "code": 0, "sql": 0, "with_setup": 0, "unsupported": 0}
     nb_dir = os.path.dirname(os.path.abspath(nb_path))
-    m = re.search(r"\]\((https://colab\.research\.google\.com/[^)]+)\)", "\n".join(src(c) for c in cells))
-    colab_url = m.group(1) if m else None
 
     schedule = schedule_for(nb_dir)
     lecture = re.match(r"lecture-0*(\d+)", os.path.basename(nb_path))
@@ -818,7 +819,7 @@ def build_lecture(nb_path, out_dir):
         with open(os.path.join(out_dir, f"page-{i:02d}.html"), "w", encoding="utf-8") as fh:
             fh.write(page_html(i, len(pages), p, title, slug, meetings))
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as fh:
-        fh.write(lecture_index_html(pages, title, colab_url, meetings))
+        fh.write(lecture_index_html(pages, title, meetings))
 
     n_cells = sum(1 for c in cells if c["cell_type"] == "code" and src(c).strip() and not is_colab_setup(src(c)))
     assert len(code_pages) == n_cells, "every code cell should land on exactly one page"
@@ -887,8 +888,8 @@ def main():
     if os.path.isdir(source):
         lectures = []
         for f in sorted(os.listdir(source)):
-            if re.match(r"((lecture|reading)-\d+.*|syllabus)\.ipynb$", f):
-                slug = re.match(r"(lecture|reading)-\d+|syllabus", f).group(0)
+            if re.match(r"((lecture|reading)-\d+.*|syllabus|review)\.ipynb$", f):
+                slug = re.match(r"(lecture|reading)-\d+|syllabus|review", f).group(0)
                 title, st = build_lecture(os.path.join(source, f), os.path.join(out, slug))
                 lectures.append((slug, title, st["pages"], st["minutes"]))
                 print(f"{slug}: {st['pages']} pages, {st['code']} code, {st['sql']} as SQL"

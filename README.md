@@ -1,4 +1,4 @@
-# CS 1 — Intro to Computer Programming
+# CS 1 — Introduction to Computer Programming with AI Assistance
 
 Lecture notebooks for the course. Each lecture is a Jupyter notebook you can
 **read, run, and watch as a slideshow**.
@@ -43,7 +43,7 @@ don't see it — later output can push it off the screen):
 
 ```
   ┌──────────────────────────────────────────────────────────────┐
-     CS 1: Intro to Computer Programming — JupyterLab + RISE
+     CS 1: Introduction to Computer Programming with AI Assistance — JupyterLab + RISE
   └──────────────────────────────────────────────────────────────┘
 
   Open:  https://<your-codespace>-8888.app.github.dev/lab?token=…

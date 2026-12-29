@@ -62,7 +62,7 @@
   fetch("/solutions/" + lecture + ".json", { credentials: "same-origin", cache: "no-store", redirect: "error" })
     .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
     .then(function (answers) {
-      showTimer();
+      if (lecture !== "review") showTimer();  // review questions are worked through together
       var article = document.querySelector("article.text");
       numbers.forEach(function (n) {
         if (!answers[n]) return;

@@ -123,5 +123,10 @@
   "number": 24,
   "title": "Python Object-Oriented Programming",
   "file": "lecture-24-python-object-oriented-programming.ipynb"
+ },
+ {
+  "number": null,
+  "title": "Review for the Final Exam",
+  "file": "review.ipynb"
  }
 ]

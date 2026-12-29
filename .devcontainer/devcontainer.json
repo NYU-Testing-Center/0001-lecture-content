@@ -1,6 +1,6 @@
 {
   // Rename this to the course, e.g. "CS 0479 Lectures — JupyterLab + RISE".
-  "name": "CS 1: Intro to Computer Programming — JupyterLab + RISE",
+  "name": "CS 1: Introduction to Computer Programming with AI Assistance — JupyterLab + RISE",
 
   // A plain Python image, deliberately not an Anaconda/datascience one.
   // Those bundle the JupyterLab extensions that break RISE (see setup.sh).
