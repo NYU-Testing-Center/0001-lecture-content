@@ -5,8 +5,9 @@ Each page shows the notebook's explanatory text followed by at most one code
 cell, in an editable Monaco editor with a Run button. Python runs in the browser
 with Pyodide, in a web worker so Stop can end a runaway loop; input() works
 through a small service worker (or, where there is none, by replaying the run).
-Pages are plain static HTML; Monaco and Pyodide load from a CDN, so the pages
-need an internet connection but no build step. Serve them over http(s).
+Pages are plain static HTML. Everything they load comes from the site itself: Monaco,
+Pyodide and its packages (copied in by vendor.py, which downloads them on the first
+build), the pictures, the data files and the datasets page. Serve them over http(s).
 
 Usage:
     # every lecture-*.ipynb in a folder, plus a contents page:
@@ -44,10 +45,11 @@ import sys
 import markdown
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vendor  # noqa: E402
 from sqlview import to_sql  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MONACO = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs"
+MONACO = f"../assets/vendor/{vendor.MONACO_DIR}/vs"
 
 # Imports that cannot work in a browser, and what to tell the student instead.
 UNSUPPORTED = {
@@ -104,6 +106,32 @@ def heading_of(md):
     # Callout boxes: use the bold title line inside the HTML, if any.
     m = re.search(r"font-weight:800;color:#241c2c;[^>]*>\s*([^<]+?)\s*<", md)
     return html.unescape(m.group(1)) if m else None
+
+
+# ---- pictures and datasets ------------------------------------------------------
+
+# The notebooks use full GitHub addresses, so that they also work in Colab. On the site,
+# the pictures and the datasets page are the site's own copies (copy_assets).
+IMAGE_URL = re.compile(r"https://raw\.githubusercontent\.com/[\w.-]+/[\w.-]+/[\w.-]+/notebooks/images/([\w.-]+)")
+DATASETS_URL = re.compile(r"https://[\w-]+\.github\.io/[\w.-]+/datasets/")
+
+
+def localize(text, nb_dir):
+    """Point pictures and dataset links at the site. Pages are one folder below its root."""
+    def image(m):
+        if not os.path.isfile(os.path.join(nb_dir, "images", m.group(1))):
+            sys.exit(f"nb2pages: {m.group(0)} isn't in {os.path.join(nb_dir, 'images')}")
+        return "../assets/images/" + m.group(1)
+    text = IMAGE_URL.sub(image, text)
+    if os.path.isdir(os.path.join(nb_dir, "..", "datasets")):
+        text = DATASETS_URL.sub("../datasets/", text)
+    return text
+
+
+def localize_cells(cells, nb_dir):
+    for c in cells:
+        if c["cell_type"] == "markdown":
+            c["source"] = localize(src(c), nb_dir)
 
 
 # ---- splitting a notebook into pages -------------------------------------------
@@ -717,6 +745,7 @@ def lecture_title_for(nb_path):
 def build_lecture(nb_path, out_dir):
     nb = json.load(open(nb_path, encoding="utf-8"))
     cells = nb["cells"]
+    localize_cells(cells, os.path.dirname(os.path.abspath(nb_path)))
     if nb["metadata"].get("nb2pages", {}).get("single_page"):
         title = lecture_title_for(nb_path)
         os.makedirs(out_dir, exist_ok=True)
@@ -805,12 +834,19 @@ def build_lecture(nb_path, out_dir):
 def copy_assets(web_root, needs_cal_housing=False, source=""):
     assets = os.path.join(web_root, "assets")
     os.makedirs(assets, exist_ok=True)
+    vendor.install(assets)
     # sklearn's fetch_california_housing() can't download inside a browser; the runner
-    # serves it this cached copy instead (from scikit-learn's local data folder).
-    cached = os.path.expanduser("~/scikit_learn_data/cal_housing_py3.pkz")
-    if needs_cal_housing and os.path.isfile(cached):
+    # gives it this copy instead (the file that function saves in ~/scikit_learn_data).
+    if needs_cal_housing:
         os.makedirs(os.path.join(assets, "data"), exist_ok=True)
-        shutil.copy(cached, os.path.join(assets, "data", "cal_housing_py3.pkz"))
+        shutil.copy(os.path.join(HERE, "cal_housing_py3.pkz"), os.path.join(assets, "data", "cal_housing_py3.pkz"))
+    # The pictures, and the course's datasets page if it has one (see localize)
+    folder = os.path.abspath(source if os.path.isdir(source) else os.path.dirname(source) or ".")
+    for name, at in ((os.path.join(folder, "images"), os.path.join(assets, "images")),
+                     (os.path.join(folder, "..", "datasets"), os.path.join(web_root, "datasets"))):
+        if os.path.isdir(name):
+            shutil.rmtree(at, ignore_errors=True)
+            shutil.copytree(name, at, ignore=shutil.ignore_patterns(".*"))
     for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js"):
         shutil.copy(os.path.join(HERE, name), os.path.join(assets, name))
     # Answers to the Cypher queries on the slides, shown while the Neo4j server is off (graph.js)

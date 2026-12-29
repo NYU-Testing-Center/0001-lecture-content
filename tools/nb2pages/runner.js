@@ -20,7 +20,8 @@
 //    input() needs an answer we don't have yet, stop the run; the page asks the student,
 //    then runs the program again from the top with all answers so far, skipping output
 //    the student has already seen.
-const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/";
+// Pyodide and the packages the slides use are part of the site (vendor.py puts them there).
+const PYODIDE = new URL("vendor/pyodide-0.27.2/", self.location.href).href;
 importScripts(PYODIDE + "pyodide.js");
 
 let outBuf = "";
@@ -112,13 +113,13 @@ def _nb2_prepare_mpl():
     plt.show = lambda *a, **k: _nb2_figs()
     _nb2_mpl_ready = True
 
-PIP_NAMES = {"pymongo": "mongomock", "sklearn": "scikit-learn", "bs4": "beautifulsoup4", "PIL": "pillow", "yaml": "pyyaml"}
+PIP_NAMES = {"sklearn": "scikit-learn", "bs4": "beautifulsoup4", "PIL": "pillow", "yaml": "pyyaml"}
 def _nb2_missing(src):
     try:
         names = find_imports(_nb2_clean(src))
     except Exception:
         return []
-    return sorted({n for n in names if importlib.util.find_spec(n) is None})
+    return sorted({n for n in names if n not in sys.modules and importlib.util.find_spec(n) is None})
 
 _nb2_run_no = 0
 def _nb2_fresh_dir():
@@ -253,7 +254,7 @@ function tidyError(msg) {
 function status(text) { postMessage({ type: "status", text }); }
 
 async function ensurePackages(allCode) {
-  // Packages bundled with Pyodide (numpy, pandas, sqlite3, matplotlib, scikit-learn, ...)
+  // Packages in the site's copy of Pyodide (numpy, pandas, matplotlib, scikit-learn, seaborn, ...)
   allCode = allCode.replace(/^(\s*)[%!].*$/gm, "$1pass");
   await py.loadPackagesFromImports(allCode, {
     messageCallback: (m) => { const x = /Loading (.+)/.exec(m); if (x) status("Loading " + x[1].split(",")[0] + "…"); },
@@ -280,13 +281,18 @@ async function ensurePackages(allCode) {
     // seaborn decides whether statsmodels is available when it is first imported.
     py.runPython("import sys\nm = sys.modules.get('seaborn.regression')\nif m is not None: m._has_statsmodels = True\ndel m");
   }
-  // Anything else (e.g. seaborn) comes from PyPI.
   const missing = py.globals.get("_nb2_missing")(allCode).toJs();
   if (missing.length) {
-    await py.loadPackage("micropip");
-    const micropip = py.pyimport("micropip");
+    if (missing.includes("pymongo")) {
+      status("Loading mongomock…");
+      await py.loadPackage("mongomock", { errorCallback: () => {} });
+    }
+    // Anything else was added by a student: try PyPI. No slide needs this.
+    const others = missing.filter((n) => n !== "pymongo");
+    if (others.length) await py.loadPackage("micropip");
+    const micropip = others.length ? py.pyimport("micropip") : null;
     const names = py.runPython("PIP_NAMES");
-    for (const name of missing) {
+    for (const name of others) {
       status("Installing " + name + "…");
       try { await micropip.install(names.get(name) || name); } catch (e) { /* the import error will explain */ }
     }

@@ -21,19 +21,17 @@
   var saved = null;
   try { saved = localStorage.getItem(key); } catch (e) {}
 
-  // Monaco's web workers must come from the same origin; this shim loads them from the CDN.
+  // The editor is part of the site (vendor.py puts it there). Its worker needs a full address.
+  var vendor = new URL("../assets/vendor/", location.href).href;
+  var vs = new URL(window.MONACO_BASE, location.href).href;
   window.MonacoEnvironment = {
-    getWorkerUrl: function () {
-      var src = "self.MonacoEnvironment={baseUrl:'" + window.MONACO_BASE + "/../'};" +
-                "importScripts('" + window.MONACO_BASE + "/base/worker/workerMain.js');";
-      return "data:text/javascript;charset=utf-8," + encodeURIComponent(src);
-    }
+    getWorkerUrl: function () { return vs + "/base/worker/workerMain.js"; }
   };
 
   require.config({ paths: {
-    vs: window.MONACO_BASE,
-    "monaco-vim": "https://cdn.jsdelivr.net/npm/monaco-vim@0.4.2/dist/monaco-vim",
-    "monaco-emacs": "https://cdn.jsdelivr.net/npm/monaco-emacs@0.3.0/dist/monaco-emacs"
+    vs: vs,
+    "monaco-vim": vendor + "monaco-vim-0.4.2",
+    "monaco-emacs": vendor + "monaco-emacs-0.3.0"
   } });
   require(["vs/editor/editor.main"], function () {
     var editor = monaco.editor.create(host, {
