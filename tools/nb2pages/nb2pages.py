@@ -45,6 +45,7 @@ import sys
 import markdown
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import texmath  # noqa: E402
 import vendor  # noqa: E402
 from sqlview import to_sql  # noqa: E402
 
@@ -402,7 +403,7 @@ def loosen_lists(md):
 
 
 def render_md(md):
-    return markdown.markdown(loosen_lists(md), extensions=["fenced_code", "tables", "sane_lists"])
+    return markdown.markdown(loosen_lists(texmath.render(md)), extensions=["fenced_code", "tables", "sane_lists"])
 
 
 def human_size(n):
