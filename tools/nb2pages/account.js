@@ -1,7 +1,7 @@
 // Signed-in badge for the hosted lecture site: shows the Google photo of whoever is
 // signed in, with their name, email and a Sign out link in a small menu.
 // It asks the server's /_me endpoint (Google userinfo, behind the sign-in proxy);
-// anywhere else (a local file, a codespace preview) that fails and nothing is shown.
+// anywhere else (a local file, a local preview) that fails and nothing is shown.
 (function () {
   if (!/^https?:$/.test(location.protocol)) return;
 

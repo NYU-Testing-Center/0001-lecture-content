@@ -51,17 +51,17 @@ MONACO = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs"
 
 # Imports that cannot work in a browser, and what to tell the student instead.
 UNSUPPORTED = {
-    "neo4j": "This example talks to a Neo4j server, so it can't run in the browser. Run it in Colab or Codespaces.",
-    "py2neo": "This example talks to a Neo4j server, so it can't run in the browser. Run it in Colab or Codespaces.",
+    "neo4j": "This example talks to a Neo4j server, so it can't run in the browser. Run it in Colab or on your own computer.",
+    "py2neo": "This example talks to a Neo4j server, so it can't run in the browser. Run it in Colab or on your own computer.",
     "ColabTurtlePlus": "Turtle graphics only work inside Colab, so this example can't run here. Try it in Colab or Replit.",
     "ColabTurtle": "Turtle graphics only work inside Colab, so this example can't run here. Try it in Colab or Replit.",
     "turtle": "Turtle graphics need a desktop window, so this example can't run here. Try it in Replit.",
     "tkinter": "This example opens a desktop window, so it can't run in the browser.",
-    "shelve": "shelve needs a database module (dbm) that the browser version of Python doesn't include. Run this example in Colab or Codespaces.",
-    "dbm": "The browser version of Python doesn't include the dbm module. Run this example in Colab or Codespaces.",
+    "shelve": "shelve needs a database module (dbm) that the browser version of Python doesn't include. Run this example in Colab or on your own computer.",
+    "dbm": "The browser version of Python doesn't include the dbm module. Run this example in Colab or on your own computer.",
 }
 NETWORK = re.compile(r"\burlopen\(|\brequests\.get\(")
-NETWORK_NOTE = "This example downloads a web page, which code running in the browser isn't allowed to do. Run it in Colab or Codespaces."
+NETWORK_NOTE = "This example downloads a web page, which code running in the browser isn't allowed to do. Run it in Colab or on your own computer."
 DATA_EXT = r"csv|db|sqlite|sqlite3|txt|json|xml|dta|tsv|xlsx|xls|pkl|pickle|parquet|feather|npy|npz|py"
 FILE_LIT = re.compile(r"""["']([\w./-]+\.(?:%s))["']""" % DATA_EXT)
 # Slide text colors: clearly colored rather than near black, but still readable on
