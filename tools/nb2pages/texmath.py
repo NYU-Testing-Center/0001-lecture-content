@@ -83,7 +83,7 @@ def to_mathml(tex):
         """Everything up to the closing brace (or the end), with subscripts and superscripts."""
         nonlocal pos
         items = []
-        while pos < len(tokens) and peek()[3] != end:
+        while pos < len(tokens) and (end is None or peek()[3] != end):
             base = atom()
             sub = sup = None
             while peek()[3] in ("_", "^"):
