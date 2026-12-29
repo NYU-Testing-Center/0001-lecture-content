@@ -234,6 +234,9 @@ nav.top { padding: 0.9em 1.4em 0; }
 .solution { margin: 1em 0; border: 1px dashed var(--slide, var(--violet)); border-radius: 8px; padding: 0.5em 0.9em; }
 .solution summary { cursor: pointer; font-weight: 700; font-size: 0.85em; color: var(--slide, var(--violet)); }
 .solution summary span { font-weight: 400; }
+.solution .copy-down { display: block; margin: 0.7em 0 0; padding: 0.35em 0.8em; border: 1px solid var(--slide, var(--violet)); border-radius: 6px;
+  background: #fff; color: var(--slide, var(--violet)); font: inherit; font-size: 0.85em; font-weight: 600; cursor: pointer; }
+.solution .copy-down:hover { background: #f6f4f8; }
 .solution pre { background: #f6f4f8; border-radius: 6px; margin: 0.6em 0; }
 .solution pre code { display: block; background: none; padding: 0.7em 0.9em; overflow-x: auto; font: 16px/1.45 Menlo, Consolas, monospace; color: var(--ink); }
 

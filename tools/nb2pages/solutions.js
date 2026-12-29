@@ -16,7 +16,7 @@
     var timer = document.createElement("div");
     timer.className = "exercise-timer";
     timer.setAttribute("role", "timer");
-    timer.title = "Time since this slide was loaded (only you can see this)";
+    timer.title = "Time since this slide was loaded (instructor only)";
     function tick() {
       var s = Math.floor((Date.now() - started) / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
       timer.textContent = (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
@@ -27,6 +27,37 @@
   }
 
   var lecture = document.body.getAttribute("data-page").split("/")[0];
+
+  // "python", "sql", or null on a slide without a runnable box
+  function boxLang() {
+    var o = document.getElementById("original");
+    return o ? JSON.parse(o.textContent).lang || "python" : null;
+  }
+  // Put the solution in the slide's runnable box; make a box first if the slide has none.
+  function copyDown(run) {
+    if (window.nb2pagesLoad) return window.nb2pagesLoad(run[boxLang()]);
+    window.nb2pagesReady = function () { window.nb2pagesReady = null; window.nb2pagesLoad(run[boxLang()]); };
+    if (boxLang()) return;  // the editor is still loading
+    var made = document.createElement("div");
+    made.innerHTML =
+      '<section class="code"><div class="code-bar"><span class="lang">Python</span>' +
+      '<button type="button" id="run" class="run" title="Run this code (Shift+Enter)" disabled>&#9654; Run</button>' +
+      '<button type="button" id="stop" class="stop" hidden>&#9632; Stop</button><span id="status" class="status"></span>' +
+      '<span class="spacer"></span><label class="keys" title="Editing keys">Keys <select id="keymode">' +
+      '<option value="standard">Standard</option><option value="vim">Vim</option><option value="emacs">Emacs</option></select></label>' +
+      '<button type="button" id="copy">Copy to clipboard</button>' +
+      '<button type="button" id="reset" title="Undo your edits and restore the solution">Reset</button></div>' +
+      '<div id="editor"></div><div id="keystatus" class="keystatus" aria-live="polite"></div></section>' +
+      '<div id="output" class="output" hidden><div class="term-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span>' +
+      '<span class="term-title">Terminal &mdash; python3 main.py</span></div><div id="out" class="out"></div></div>';
+    var data = document.createElement("script");
+    data.type = "application/json";
+    data.id = "original";
+    data.textContent = JSON.stringify({ code: run.python.code, files: run.python.files, setup: [], unsaved: true });
+    made.appendChild(data);
+    document.querySelector("article.text").after(made);
+    window.nb2pagesBox();
+  }
 
   fetch("/solutions/" + lecture + ".json", { credentials: "same-origin", cache: "no-store", redirect: "error" })
     .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
@@ -40,10 +71,19 @@
         var head = document.createElement("summary");
         head.textContent = "Solution ";
         var note = document.createElement("span");
-        note.textContent = "(only you can see this)";
+        note.textContent = "(instructor only)";
         head.appendChild(note);
         var body = document.createElement("div");
         body.innerHTML = answers[n].html;
+        var run = answers[n].run;
+        if (run && (!boxLang() || run[boxLang()])) {
+          var copy = document.createElement("button");
+          copy.type = "button";
+          copy.className = "copy-down";
+          copy.textContent = "Copy to the runnable box \u2193";
+          copy.addEventListener("click", function () { copyDown(run); });
+          body.insertBefore(copy, body.firstChild);
+        }
         box.appendChild(head);
         box.appendChild(body);
         article.appendChild(box);

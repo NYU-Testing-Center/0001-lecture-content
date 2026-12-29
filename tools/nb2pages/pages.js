@@ -11,6 +11,10 @@
     if ((e.key === "ArrowLeft" || e.key === "PageUp") && body.dataset.prev) location.href = body.dataset.prev;
   });
 
+  // The runnable box. solutions.js calls this too, for exercise slides that come without a box.
+  window.nb2pagesBox = setUpBox;
+  setUpBox();
+  function setUpBox() {
   var host = document.getElementById("editor");
   if (!host || !window.require) return;
 
@@ -19,7 +23,9 @@
   var isSQL = payload.lang === "sql";
   var key = "nb2pages:" + body.dataset.page + (isSQL ? ":sql" : "");
   var saved = null;
-  try { saved = localStorage.getItem(key); } catch (e) {}
+  // A solution copied into the box (instructor only) is never saved, so it can't turn up on a later visit.
+  var keep = !payload.unsaved, setup = payload.setup;
+  if (keep) try { saved = localStorage.getItem(key); } catch (e) {}
 
   // The editor is part of the site (vendor.py puts it there). Its worker needs a full address.
   var vendor = new URL("../assets/vendor/", location.href).href;
@@ -66,7 +72,7 @@
       host.classList.toggle("edited", edited);
     }
     editor.onDidChangeModelContent(function () {
-      try {
+      if (keep) try {
         if (editor.getValue() === original) localStorage.removeItem(key);
         else localStorage.setItem(key, editor.getValue());
       } catch (e) {}
@@ -75,9 +81,25 @@
     markEdited();
 
     resetBtn.addEventListener("click", function () {
+      keep = !payload.unsaved;
+      payload.setup = setup;
       editor.setValue(original);
       editor.focus();
     });
+
+    // Put a solution in the box. Unless it asks for the slide's setup, it is complete in itself,
+    // so earlier slides' code isn't run first.
+    window.nb2pagesLoad = function (run) {
+      keep = false;
+      payload.setup = run.setup ? setup : [];
+      var have = (payload.files || []).map(function (f) { return f.path; });
+      payload.files = (payload.files || []).concat((run.files || []).filter(function (f) { return have.indexOf(f.path) < 0; }));
+      if (isSQL) { payload.prelude = run.prelude; payload.conn = run.conn; }
+      editor.setValue(run.code);
+      host.closest(".code").scrollIntoView({ behavior: "smooth", block: "start" });
+      editor.focus();
+    };
+    if (window.nb2pagesReady) window.nb2pagesReady();
 
     var copyBtn = document.getElementById("copy");
     copyBtn.addEventListener("click", function () {
@@ -391,4 +413,5 @@
   // Start loading Python in the background so the first Run is quick.
   // (The browser caches Pyodide after the first page, so later pages load faster.)
   runner.start();
+  }
 })();
