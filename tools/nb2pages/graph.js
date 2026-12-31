@@ -1,6 +1,7 @@
 // Cypher in the lecture pages: each ```cypher block becomes a box with a Run button, and the
-// answer is shown as a graph and a table. The database is Neo4j on Courant, which is on only
-// during class; while it is off, the queries on the slides show answers saved earlier
+// answer is shown as a graph and a table. The database is Neo4j on Courant. It turns
+// itself off after three hours, and starts again when the instructor opens one of these slides or
+// anyone runs a query. If it can't be reached, the queries show answers saved earlier
 // (assets/neo4j-saved.json). An element with data-neo4j="switch" becomes the on/off switch.
 (function () {
   if (!/^https?:$/.test(location.protocol)) return;
@@ -244,12 +245,20 @@
         note.className = "status";
       });
     }
+    // a query starts the database if it is off; keep asking until it is on
+    function send(cypher, until) {
+      return ask("query", { cypher: cypher }).then(function (a) {
+        if (a.state !== "starting" || Date.now() > until) return a;
+        note.textContent = "Neo4j is starting. This takes about 15 seconds…";
+        return new Promise(function (r) { setTimeout(r, 2000); }).then(function () { return send(cypher, until); });
+      });
+    }
     function go() {
       if (run.disabled || !text.value.trim()) return;
       run.disabled = true; note.className = "status busy"; note.textContent = "Running…";
-      ask("query", { cypher: text.value }).then(function (a) {
+      send(text.value, Date.now() + 90000).then(function (a) {
         if (a.state === "starting") return fallback("The database is still starting.");
-        if (a.state || (!a.results && /^(Can't reach|Courant took|The database is busy)/.test(a.error || ""))) return fallback(a.error);
+        if (a.state || (!a.results && /^(Can't reach|Courant took|The database is busy|Neo4j couldn't be started)/.test(a.error || ""))) return fallback(a.error);
         show(a, out); note.className = "status " + (a.error ? "err" : "ok"); note.textContent = a.error ? "Error" : "Live from Neo4j";
       }).catch(function () { return fallback("The database is off."); }).then(function () { run.disabled = false; });
     }
@@ -278,11 +287,12 @@
       label.textContent = { on: "Neo4j is on", off: "Neo4j is off", starting: "Starting… this takes about 15 seconds" }[state];
       detail.textContent = state === "on"
         ? "It will turn itself off at " + new Date(s.stops_at * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "."
-        : state === "off" && !s.can_switch ? "Your instructor turns it on during class. Until then, the queries on these slides show answers that were saved earlier." : "";
+        : state === "off" ? "It starts by itself when someone runs a query." : "";
       timer = setTimeout(check, state === "starting" ? 1500 : 20000);
     };
+    var opened = false;
     var check = function () {
-      ask("status").then(render).catch(function () {
+      ask("status").then(function (s) { if (opened) return s; opened = true; return warm(s); }).then(render).catch(function () {
         toggle.setAttribute("aria-checked", "false");
         label.textContent = "Neo4j isn't connected"; detail.textContent = "The queries on these slides show answers that were saved earlier.";
         toggle.disabled = true;
@@ -295,5 +305,14 @@
       ask(on ? "stop" : "start", {}).then(render).catch(check);
     });
     check();
+  }
+
+  // ---- Warming up ---------------------------------------------------------------------
+  // When the instructor opens one of these slides, have the database ready for the first query.
+  // The relay refuses this for ten minutes after the switch was used to turn it off.
+  if (!switchBox) ask("status").then(warm).catch(function () {});
+  function warm(s) {
+    if (!s.can_switch || s.state !== "off") return s;
+    return ask("wake", {});
   }
 })();
