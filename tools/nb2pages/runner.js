@@ -212,17 +212,19 @@ def _nb2_strip_comments(stmt):
 def _nb2_sql(script, conn):
     import sqlite3
     from time import perf_counter as clock
-    stmts, buf, line, start = [], "", 1, 1
-    for piece in script.splitlines(True):
-        if not buf.strip():
-            start = line
+    stmts, buf, line = [], "", 1
+    for piece in re.findall("[^;]*;|[^;]+$", script):  # a ; in a string, comment or trigger doesn't end it
         buf += piece
-        line += 1
         if sqlite3.complete_statement(buf):
-            stmts.append((start, buf))
+            stmts.append((line, buf))
+            line += buf.count("\\n")
             buf = ""
     if buf.strip():
-        stmts.append((start, buf))
+        stmts.append((line, buf))
+    # start each one at its first line of code, for the line number in an error
+    for k, (start, stmt) in enumerate(stmts):
+        code = re.sub("(?s:/[*].*?[*]/)|--.*", lambda m: "\\n" * m[0].count("\\n"), stmt)
+        stmts[k] = (start + code[:len(code) - len(code.lstrip())].count("\\n"), stmt)
     errors = 0
     for start, stmt in stmts:
         if not _nb2_strip_comments(stmt).rstrip(";").strip():

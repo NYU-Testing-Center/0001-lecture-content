@@ -404,3 +404,31 @@ body:has(> .full-box.on) { overflow: hidden; }
 @media (min-width: 900px) { body.chatting { padding-right: 21.5em; } }
 @media (max-width: 640px) { nav.top { flex-wrap: wrap; gap: 0.6em; } .chat-open { order: 3; width: 100%; margin: 0; } .chat { width: 100%; } }
 @media print { .chat, .chat-open { display: none; } }
+
+/* Search (search.js) */
+header .find { display: inline-flex; align-items: center; margin-left: auto; padding: 0.3em; border: 0; background: none; color: #fff; font: inherit; font-size: 1.15em; line-height: 1; cursor: pointer; border-radius: 6px; }
+header .find:hover { background: rgba(255, 255, 255, 0.2); }
+header .find:focus-visible { outline: 3px solid #f5c518; }
+header .find + .start { margin-left: 0; }
+.find-box { display: flex; align-items: center; gap: 0.6em; width: 100%; max-width: 26em; margin: 0.8em 0 1em; padding: 0.5em 0.8em; border: 2px solid var(--line); border-radius: 8px; background: #fff; color: var(--muted); font: inherit; font-size: 0.9em; text-align: left; cursor: pointer; }
+.find-box:hover, .find-box:focus-visible { border-color: var(--violet); color: var(--violet); outline: none; }
+.find-box span { flex: 1; }
+.find-box kbd { font: 0.8em Menlo, Consolas, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 0.5em; }
+dialog.search { width: min(760px, calc(100vw - 24px)); max-width: none; max-height: min(80vh, 44em); margin: 8vh auto auto; padding: 0; border: 0; border-radius: 12px; background: #fff; color: var(--ink); box-shadow: 0 12px 48px rgba(36, 28, 44, 0.35); overflow: hidden; }
+dialog.search[open] { display: flex; flex-direction: column; }
+dialog.search::backdrop { background: rgba(36, 28, 44, 0.45); }
+.search-head { display: flex; gap: 0.6em; padding: 0.8em 0.8em 0.5em; }
+.search-head input { flex: 1; min-width: 0; font: inherit; padding: 0.4em 0.7em; border: 2px solid var(--violet); border-radius: 8px; color: var(--ink); background: #fff; }
+.search-head input:focus { outline: 3px solid #e4d3f2; }
+.search-head button { font: inherit; font-size: 0.8em; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); padding: 0 0.9em; cursor: pointer; }
+.search-said { margin: 0 1.1em 0.5em; font-size: 0.75em; color: var(--muted); }
+.found { overflow-y: auto; border-top: 1px solid var(--line); }
+.found:empty { display: none; }
+.found a { display: block; padding: 0.55em 1.1em; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.found a.on, .found a:hover { background: #f3eef8; }
+.found .where { display: block; font-size: 0.68em; color: var(--muted); }
+.found strong { display: block; font-size: 0.9em; color: var(--violet-deep); }
+.found .piece { display: block; font-size: 0.75em; overflow-wrap: anywhere; }
+.found .piece.src { font-family: Menlo, Consolas, monospace; font-size: 0.68em; }
+.found mark { background: #ffe9a8; color: inherit; border-radius: 2px; }
+@media (max-width: 600px) { header { gap: 0.7em; } header .home { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } dialog.search { margin-top: 12px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); } .find-box kbd { display: none; } }

@@ -525,6 +525,7 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
 <script src="../assets/turtle.js"></script>
 <script src="../assets/pages.js"></script>
 <script src="../assets/account.js" defer></script>
+<script src="../assets/search.js" defer></script>
 <script src="../assets/solutions.js" defer></script>
 {'<script src="../assets/browse.js" defer></script>' if p.get("browse") else ''}
 <script src="../assets/chat.js" defer></script>
@@ -574,6 +575,7 @@ def lecture_index_html(pages, lecture_title, meetings=""):
 </main>
 <script src="../assets/pages.js"></script>
 <script src="../assets/account.js" defer></script>
+<script src="../assets/search.js" defer></script>
 </body>
 </html>
 """
@@ -634,6 +636,7 @@ def single_page_html(cells, title, schedule=None):
 </article>
 </main>
 <script src="../assets/account.js" defer></script>
+<script src="../assets/search.js" defer></script>
 </body>
 </html>
 """
@@ -752,6 +755,7 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None,
 </ul>
 {see_also_html}</main>
 <script src="assets/account.js" defer></script>
+<script src="assets/search.js" defer></script>
 </body>
 </html>
 """
@@ -914,6 +918,39 @@ def build_lecture(nb_path, out_dir):
     return title, stats
 
 
+def plain(fragment):
+    """The words of a piece of HTML."""
+    fragment = re.sub(r"(?s)<(script|style|annotation)\b.*?</\1>|<!--.*?-->|<a class=\"btn.*?</a>", " ", fragment)
+    fragment = re.sub(r"</?(?:p|div|li|ul|ol|h\d|pre|table|t[rdh]|thead|tbody|br|blockquote|figure|section)\b[^>]*>", " ", fragment)
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", "", fragment)).split())
+
+
+def write_search(out, lectures):
+    """assets/search.json, for search.js: the text and code of every slide, read from the finished pages, so
+    it has only what the pages themselves show (not the exercise solutions, which only the server has)."""
+    slides = []
+    for k, (slug, title, *_) in enumerate(lectures):
+        folder = os.path.join(out, slug)
+        names = sorted(f for f in os.listdir(folder) if re.match(r"page-\d+\.html$", f))
+        for name in names:
+            page = open(os.path.join(folder, name), encoding="utf-8").read()
+            head = html.unescape(re.search(r"<title>(.*?)</title>", page, re.S).group(1))
+            head = head[:-len(" · " + title)] if head.endswith(" · " + title) else head
+            text = plain(re.search(r'<article class="text">(.*?)</article>', page, re.S).group(1))
+            text = text[len(head):].strip() if text.startswith(head) else text
+            code = re.search(r'<script type="application/json" id="original">(.*?)</script>', page, re.S)
+            code = " ".join(json.loads(code.group(1))["code"].split()) if code else ""
+            slides.append([f"{slug}/{name}", k, head, text, code])
+        if not names:  # everything on one page (the syllabus): each section is a result
+            page = open(os.path.join(folder, "index.html"), encoding="utf-8").read()
+            body = re.search(r'<article class="text">(.*?)</article>', page, re.S).group(1)
+            for sid, head, text in re.findall(r'(?s)<h[12] id="([^"]+)">(.*?)</h[12]>(.*?)(?=<h[12] id=|$)', body):
+                text = re.sub(r'(?s)<ul class="assistants">.*?</ul>', " ", text)
+                slides.append([f"{slug}/index.html#{sid}", k, plain(head), plain(text), ""])
+    with open(os.path.join(out, "assets", "search.json"), "w", encoding="utf-8") as fh:
+        json.dump({"lectures": [l[1] for l in lectures], "slides": slides}, fh, ensure_ascii=False, separators=(",", ":"))
+
+
 def copy_assets(web_root, needs_cal_housing=False, source=""):
     assets = os.path.join(web_root, "assets")
     os.makedirs(assets, exist_ok=True)
@@ -930,7 +967,7 @@ def copy_assets(web_root, needs_cal_housing=False, source=""):
         if os.path.isdir(name):
             shutil.rmtree(at, ignore_errors=True)
             shutil.copytree(name, at, ignore=shutil.ignore_patterns(".*"))
-    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js", "browse.js", "browse.py", "chat.js", "turtle.js", "turtle.py"):
+    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js", "browse.js", "browse.py", "chat.js", "search.js", "turtle.js", "turtle.py"):
         shutil.copy(os.path.join(HERE, name), os.path.join(assets, name))
     # Answers to the Cypher queries on the slides, shown while the Neo4j server is off (graph.js)
     answers = os.path.join(source if os.path.isdir(source) else os.path.dirname(source), "neo4j-saved.json")
@@ -987,6 +1024,7 @@ def main():
                 shutil.rmtree(os.path.join(out, d))  # a lecture that no longer exists
         nbs = [open(os.path.join(source, f), encoding="utf-8").read() for f in os.listdir(source) if f.endswith(".ipynb")]
         copy_assets(out, any("fetch_california_housing" in t for t in nbs), source=source)
+        write_search(out, lectures)
     else:
         title, st = build_lecture(source, out)
         copy_assets(os.path.dirname(os.path.normpath(out)), "fetch_california_housing" in open(source, encoding="utf-8").read(), source=source)
