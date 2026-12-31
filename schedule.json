@@ -18,7 +18,7 @@
      "2027-01-25"
     ],
     "3": [
-     "2027-01-27"
+     "2027-02-01"
     ],
     "4": [
      "2027-02-01"
@@ -583,5 +583,5 @@
  "readings": {
   "reading-1": "2027-01-27"
  },
- "note": "Starting in week 2, the last hour of the second class each week is the project workshop. The week's lectures are listed on its first class day, and we finish them at the start of the second class. We start Lecture 3 on January 27 and finish it on February 1."
+ "note": "January 27 is all about getting started with vibe coding. From February on, the week's lectures are listed on its first class day. We finish them at the start of the second class, and the last hour of that class is the project workshop."
 }
