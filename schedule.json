@@ -21,19 +21,19 @@
      "2027-02-01"
     ],
     "4": [
-     "2027-02-01"
+     "2027-02-08"
     ],
     "5": [
      "2027-02-08"
     ],
     "6": [
-     "2027-02-08"
+     "2027-02-16"
     ],
     "7": [
      "2027-02-16"
     ],
     "8": [
-     "2027-02-16"
+     "2027-02-22"
     ],
     "9": [
      "2027-02-22"
@@ -42,13 +42,13 @@
      "2027-02-22"
     ],
     "11": [
-     "2027-02-22"
+     "2027-03-01"
     ],
     "12": [
      "2027-03-01"
     ],
     "13": [
-     "2027-03-01"
+     "2027-03-08"
     ],
     "14": [
      "2027-03-08"
@@ -581,7 +581,18 @@
   ]
  },
  "readings": {
-  "reading-1": "2027-01-27"
+  "reading-1": "2027-01-27",
+  "reading-2": "2027-02-03",
+  "reading-3": "2027-02-10",
+  "reading-4": "2027-02-17",
+  "reading-5": "2027-02-24",
+  "reading-6": "2027-03-03",
+  "reading-7": "2027-03-10",
+  "reading-8": "2027-03-24",
+  "reading-9": "2027-03-31",
+  "reading-10": "2027-04-07",
+  "reading-11": "2027-04-14",
+  "reading-12": "2027-04-21"
  },
- "note": "January 27 is all about getting started with vibe coding. From February on, the week's lectures are listed on its first class day. We finish them at the start of the second class, and the last hour of that class is the project workshop."
+ "note": "From January 27 to April 21, every Wednesday class starts with a short lecture on AI, and the rest of it is the project workshop. The other lectures are on the first class day of the week. If we don't finish one, we continue it on the next Monday."
 }

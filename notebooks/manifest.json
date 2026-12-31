@@ -15,14 +15,20 @@
   "file": "lecture-02-how-computers-work-printing-and-variables.ipynb"
  },
  {
+  "number": null,
+  "title": "AI 1: Getting Started with Vibe Coding",
+  "file": "reading-1-getting-started-with-vibe-coding.ipynb",
+  "after": 2
+ },
+ {
   "number": 3,
   "title": "Input and Output",
   "file": "lecture-03-input-and-output.ipynb"
  },
  {
   "number": null,
-  "title": "AI 1: Getting Started with Vibe Coding",
-  "file": "reading-1-getting-started-with-vibe-coding.ipynb",
+  "title": "AI 2: The Technologies Behind an App",
+  "file": "reading-2-the-technologies-behind-an-app.ipynb",
   "after": 3
  },
  {
@@ -36,15 +42,15 @@
   "file": "lecture-05-calculations-and-making-decisions-with-if.ipynb"
  },
  {
+  "number": null,
+  "title": "AI 3: How Language Models Learn",
+  "file": "reading-3-how-language-models-learn.ipynb",
+  "after": 5
+ },
+ {
   "number": 6,
   "title": "if, elif and else, and Comparing Strings",
   "file": "lecture-06-if-elif-and-else-and-comparing-strings.ipynb"
- },
- {
-  "number": null,
-  "title": "AI 2: The Technologies Behind an App",
-  "file": "reading-2-the-technologies-behind-an-app.ipynb",
-  "after": 6
  },
  {
   "number": 7,
@@ -52,15 +58,15 @@
   "file": "lecture-07-logical-operators-and-while-loops.ipynb"
  },
  {
+  "number": null,
+  "title": "AI 4: What a Model Sees and Remembers",
+  "file": "reading-4-what-a-model-sees-and-remembers.ipynb",
+  "after": 7
+ },
+ {
   "number": 8,
   "title": "while Loops: Sentinels, break and continue",
   "file": "lecture-08-while-loops-sentinels-break-and-continue.ipynb"
- },
- {
-  "number": null,
-  "title": "AI 3: How Language Models Work",
-  "file": "reading-3-how-language-models-work.ipynb",
-  "after": 8
  },
  {
   "number": 9,
@@ -73,15 +79,15 @@
   "file": "lecture-10-for-loops.ipynb"
  },
  {
+  "number": null,
+  "title": "AI 5: How AI Reasons and Acts",
+  "file": "reading-5-how-ai-reasons-and-acts.ipynb",
+  "after": 10
+ },
+ {
   "number": 11,
   "title": "Nested Loops",
   "file": "lecture-11-nested-loops.ipynb"
- },
- {
-  "number": null,
-  "title": "AI 4: How AI Reasons and Acts",
-  "file": "reading-4-how-ai-reasons-and-acts.ipynb",
-  "after": 11
  },
  {
   "number": 12,
@@ -89,15 +95,15 @@
   "file": "lecture-12-more-for-loops-and-defining-functions.ipynb"
  },
  {
+  "number": null,
+  "title": "AI 6: The Birth of AI, 1943 to 1956",
+  "file": "reading-6-the-birth-of-ai.ipynb",
+  "after": 12
+ },
+ {
   "number": 13,
   "title": "Functions that Return Values",
   "file": "lecture-13-functions-that-return-values.ipynb"
- },
- {
-  "number": null,
-  "title": "AI 5: Vibe-Coded Programs You Can Read",
-  "file": "reading-5-vibe-coded-programs-you-can-read.ipynb",
-  "after": 13
  },
  {
   "number": 14,
@@ -111,8 +117,8 @@
  },
  {
   "number": null,
-  "title": "AI 6: The Birth of AI, 1943 to 1969",
-  "file": "reading-6-the-birth-of-ai.ipynb",
+  "title": "AI 7: Vibe-Coded Programs You Can Read",
+  "file": "reading-7-vibe-coded-programs-you-can-read.ipynb",
   "after": 15
  },
  {
@@ -127,8 +133,8 @@
  },
  {
   "number": null,
-  "title": "AI 7: Booms and Winters, 1970 to 1995",
-  "file": "reading-7-booms-and-winters.ipynb",
+  "title": "AI 8: The Golden Years, 1956 to 1974",
+  "file": "reading-8-the-golden-years.ipynb",
   "after": 17
  },
  {
@@ -143,8 +149,8 @@
  },
  {
   "number": null,
-  "title": "AI 8: Neural Networks Learn to See, 1982 to 2012",
-  "file": "reading-8-neural-networks-learn-to-see.ipynb",
+  "title": "AI 9: Booms and Winters, 1970 to 1995",
+  "file": "reading-9-booms-and-winters.ipynb",
   "after": 19
  },
  {
@@ -158,6 +164,12 @@
   "file": "lecture-21-reading-files.ipynb"
  },
  {
+  "number": null,
+  "title": "AI 10: Neural Networks Learn to See, 1982 to 2012",
+  "file": "reading-10-neural-networks-learn-to-see.ipynb",
+  "after": 21
+ },
+ {
   "number": 22,
   "title": "Advanced Lists and Dictionaries",
   "file": "lecture-22-advanced-lists-and-dictionaries.ipynb"
@@ -169,8 +181,8 @@
  },
  {
   "number": null,
-  "title": "AI 9: Deep Learning and Transformers, 2010 to 2020",
-  "file": "reading-9-deep-learning-and-transformers.ipynb",
+  "title": "AI 11: Deep Learning and Transformers, 2010 to 2020",
+  "file": "reading-11-deep-learning-and-transformers.ipynb",
   "after": 23
  },
  {
@@ -180,8 +192,8 @@
  },
  {
   "number": null,
-  "title": "AI 10: AI Today and Tomorrow",
-  "file": "reading-10-ai-today-and-tomorrow.ipynb",
+  "title": "AI 12: AI Today and Tomorrow",
+  "file": "reading-12-ai-today-and-tomorrow.ipynb",
   "after": 24
  },
  {
