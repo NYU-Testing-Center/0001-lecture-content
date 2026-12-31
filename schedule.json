@@ -229,17 +229,20 @@
   [
    "2027-01-27",
    null,
-   "Project workshop: first one, start your vibe coding project"
+   "Project workshop: first one, start your vibe coding project",
+   "project"
   ],
   [
    "2027-02-03",
    null,
-   "Project workshop"
+   "Project workshop, with check-in 1",
+   "project"
   ],
   [
    "2027-02-10",
    null,
-   "Project workshop"
+   "Project workshop, with check-in 1",
+   "project"
   ],
   [
    "2027-02-15",
@@ -254,22 +257,26 @@
   [
    "2027-02-17",
    null,
-   "Project workshop"
+   "Project workshop, with check-in 1",
+   "project"
   ],
   [
    "2027-02-24",
    null,
-   "Project workshop"
+   "Project workshop, with check-in 2",
+   "project"
   ],
   [
    "2027-03-03",
    null,
-   "Project workshop"
+   "Project workshop, with check-in 2",
+   "project"
   ],
   [
    "2027-03-10",
    null,
-   "Project workshop"
+   "Project workshop, with check-in 2",
+   "project"
   ],
   [
    "2027-03-15",
@@ -279,32 +286,38 @@
   [
    "2027-03-24",
    null,
-   "Project workshop"
+   "Project workshop, with check-in 2",
+   "project"
   ],
   [
    "2027-03-31",
    null,
-   "Project workshop"
+   "Project workshop, with check-in 3",
+   "project"
   ],
   [
    "2027-04-07",
    null,
-   "Project workshop"
+   "Project workshop, with check-in 3",
+   "project"
   ],
   [
    "2027-04-14",
    null,
-   "Project workshop"
+   "Project workshop, with check-in 3",
+   "project"
   ],
   [
    "2027-04-21",
    null,
-   "Project workshop: last one before the presentations"
+   "Project workshop: last one, with make-up check-ins",
+   "project"
   ],
   [
    "2027-04-26",
    "2027-04-28",
-   "Project presentations"
+   "Project presentations",
+   "project"
   ],
   [
    "2027-04-28",
@@ -314,7 +327,8 @@
   [
    "2027-05-02",
    null,
-   "Vibe coding project due"
+   "Vibe coding project due",
+   "project"
   ],
   [
    "2027-05-03",

@@ -200,5 +200,10 @@
   "number": null,
   "title": "Review for the Final Exam",
   "file": "review.ipynb"
+ },
+ {
+  "number": null,
+  "title": "Your Vibe Coding Project",
+  "file": "project.ipynb"
  }
 ]

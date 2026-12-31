@@ -675,7 +675,7 @@ def timeline_html(lectures, schedule, readings=None):
     undated, last = [], None
     for slug, title, n_pages, minutes in lectures:
         item = lecture_item(slug, title, n_pages, minutes)
-        if slug in readings or slug in ("syllabus", "review"):
+        if slug in readings or slug in ("syllabus", "review", "project"):
             continue
         n = str(int(slug.split("-")[1]))
         days = [(sec["lectures"][n][0], sec["name"]) for sec in schedule.get("sections", []) if n in sec["lectures"]]
@@ -741,6 +741,8 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None,
     top = []
     if any(l[0] == "syllabus" for l in lectures):
         top.append('<a class="btn primary" href="syllabus/index.html">Syllabus</a>')
+    if any(l[0] == "project" for l in lectures):
+        top.append('<a class="btn" href="project/index.html">Vibe coding project</a>')
     if schedule.get("modules"):
         top.append(f'<a class="btn" href="{html.escape(schedule["modules"]["all_videos"])}">Module videos</a>')
     top_html = f'<p class="top-links">{" ".join(top)}</p>\n' if top else ""
@@ -1017,8 +1019,8 @@ def main():
         lectures = []
         shutil.rmtree(os.path.join(out, "assets", "browse"), ignore_errors=True)
         for f in sorted(os.listdir(source)):
-            if re.match(r"((lecture|reading)-\d+.*|syllabus|review)\.ipynb$", f):
-                slug = re.match(r"(lecture|reading)-\d+|syllabus|review", f).group(0)
+            if re.match(r"((lecture|reading)-\d+.*|syllabus|review|project)\.ipynb$", f):
+                slug = re.match(r"(lecture|reading)-\d+|syllabus|review|project", f).group(0)
                 title, st = build_lecture(os.path.join(source, f), os.path.join(out, slug))
                 lectures.append((slug, title, st["pages"], st["minutes"]))
                 print(f"{slug}: {st['pages']} pages, {st['code']} code, {st['sql']} as SQL"
