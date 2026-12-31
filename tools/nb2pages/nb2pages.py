@@ -192,6 +192,7 @@ def slide_minutes(pages):
 
     An exercise page takes the time it states ("*3 minutes*"). A table that lists exercises
     takes the sum of its Minutes column, without the exercises that have a page of their own.
+    A page marked "*Extra practice (optional)*" or "*Extra reading (optional)*" takes no class time.
     """
     texts = ["\n".join(p["md"]) for p in pages]
     rows = [dict(EXERCISE_ROW.findall(t)) for t in texts]
@@ -202,7 +203,9 @@ def slide_minutes(pages):
         here = set(EXERCISE_LINK.findall(text))
         stated = re.search(r"^\*(\d+) minutes?\*\s*$", text, re.M)
         planned = re.search(r'data-minutes="(\d+)"', text)  # a review question: the time isn't shown on the slide
-        if planned:
+        if re.search(r"^\*Extra (practice|reading) \(optional\)\*\s*$", text, re.M):
+            minutes.append(0)  # students do it on their own
+        elif planned:
             minutes.append(int(planned.group(1)))
         elif row:
             minutes.append(1 + sum(int(m) for k, m in row.items() if k not in own_page))
@@ -680,7 +683,8 @@ def timeline_html(lectures, schedule, readings=None):
         for rslug, after in readings.items():
             if after == int(n):
                 x = next(l for l in lectures if l[0] == rslug)
-                rows.append((min(days)[0], 2, "reading", "", lecture_item(*x)))
+                own = schedule.get("readings", {}).get(rslug)  # when it isn't on the day of the lecture
+                rows.append((own or min(days)[0], 2, "reading", day(own) if own else "", lecture_item(*x)))
     for w in schedule.get("work", []):
         rows.append((w["homework_due"], 5, "hw", day(w["homework_due"]), f'<b>Homework {w["n"]} due:</b> {html.escape(w["topic"])}'))
         if w["quiz"]:
@@ -727,6 +731,7 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None,
     note = ('<p class="muted times">All dates are tentative. Homework is due on Sundays. You take quizzes, retakes and the final exam in the testing '
             'center, at a time you book in PrairieTest. Each quiz covers the homework with the same number. The time next to each lecture '
             'is a rough estimate that includes the exercises, and we may not finish all of them in class.'
+            + (" " + html.escape(schedule["note"]) if schedule.get("note") else "")
             + (" Watch each module's videos before you take its quiz on Brightspace. Module quizzes are due on Tuesdays at 11:59 PM."
                if schedule.get("modules") else "") + '</p>\n' if schedule else "")
     top = []

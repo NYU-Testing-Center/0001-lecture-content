@@ -24,61 +24,61 @@
      "2027-02-01"
     ],
     "5": [
-     "2027-02-03"
+     "2027-02-01"
     ],
     "6": [
      "2027-02-08"
     ],
     "7": [
-     "2027-02-10"
+     "2027-02-08"
     ],
     "8": [
      "2027-02-16"
     ],
     "9": [
-     "2027-02-17"
+     "2027-02-16"
     ],
     "10": [
      "2027-02-22"
     ],
     "11": [
-     "2027-02-24"
+     "2027-02-22"
     ],
     "12": [
      "2027-03-01"
     ],
     "13": [
-     "2027-03-03"
+     "2027-03-01"
     ],
     "14": [
      "2027-03-08"
     ],
     "15": [
-     "2027-03-10"
+     "2027-03-08"
     ],
     "16": [
      "2027-03-22"
     ],
     "17": [
-     "2027-03-24"
+     "2027-03-22"
     ],
     "18": [
      "2027-03-29"
     ],
     "19": [
-     "2027-03-31"
+     "2027-03-29"
     ],
     "20": [
      "2027-04-05"
     ],
     "21": [
-     "2027-04-07"
+     "2027-04-05"
     ],
     "22": [
      "2027-04-12"
     ],
     "23": [
-     "2027-04-14"
+     "2027-04-12"
     ],
     "24": [
      "2027-04-19"
@@ -227,6 +227,16 @@
  ],
  "key_dates": [
   [
+   "2027-02-03",
+   null,
+   "Project workshop: first one, start your vibe coding project"
+  ],
+  [
+   "2027-02-10",
+   null,
+   "Project workshop"
+  ],
+  [
    "2027-02-15",
    null,
    "No class (Presidents’ Day)"
@@ -237,19 +247,54 @@
    "Class meets (Monday schedule)"
   ],
   [
+   "2027-02-17",
+   null,
+   "Project workshop"
+  ],
+  [
+   "2027-02-24",
+   null,
+   "Project workshop"
+  ],
+  [
+   "2027-03-03",
+   null,
+   "Project workshop"
+  ],
+  [
+   "2027-03-10",
+   null,
+   "Project workshop"
+  ],
+  [
    "2027-03-15",
    "2027-03-19",
    "Spring break, no classes"
   ],
   [
-   "2027-03-22",
+   "2027-03-24",
    null,
-   "Vibe coding project starts"
+   "Project workshop"
+  ],
+  [
+   "2027-03-31",
+   null,
+   "Project workshop"
+  ],
+  [
+   "2027-04-07",
+   null,
+   "Project workshop"
+  ],
+  [
+   "2027-04-14",
+   null,
+   "Project workshop"
   ],
   [
    "2027-04-21",
    null,
-   "How machine learning and large language models work"
+   "Project workshop: last one before the presentations"
   ],
   [
    "2027-04-26",
@@ -529,5 +574,9 @@
     ]
    }
   ]
- }
+ },
+ "readings": {
+  "reading-1": "2027-02-03"
+ },
+ "note": "From February on, both of the week's lectures are listed on its first class day. We finish them at the start of the second class, and the last hour of that class is the project workshop."
 }

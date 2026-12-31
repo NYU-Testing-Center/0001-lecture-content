@@ -30,6 +30,12 @@
   "file": "lecture-05-calculations-and-making-decisions-with-if.ipynb"
  },
  {
+  "number": null,
+  "title": "AI 1: Getting Started with Vibe Coding",
+  "file": "reading-1-getting-started-with-vibe-coding.ipynb",
+  "after": 5
+ },
+ {
   "number": 6,
   "title": "if, elif and else, and Comparing Strings",
   "file": "lecture-06-if-elif-and-else-and-comparing-strings.ipynb"
@@ -38,6 +44,12 @@
   "number": 7,
   "title": "Logical Operators and while Loops",
   "file": "lecture-07-logical-operators-and-while-loops.ipynb"
+ },
+ {
+  "number": null,
+  "title": "AI 2: The Technologies Behind an App",
+  "file": "reading-2-the-technologies-behind-an-app.ipynb",
+  "after": 7
  },
  {
   "number": 8,
@@ -50,6 +62,12 @@
   "file": "lecture-09-while-loops-calculations.ipynb"
  },
  {
+  "number": null,
+  "title": "AI 3: How Language Models Work",
+  "file": "reading-3-how-language-models-work.ipynb",
+  "after": 9
+ },
+ {
   "number": 10,
   "title": "for Loops",
   "file": "lecture-10-for-loops.ipynb"
@@ -58,6 +76,12 @@
   "number": 11,
   "title": "Nested Loops",
   "file": "lecture-11-nested-loops.ipynb"
+ },
+ {
+  "number": null,
+  "title": "AI 4: How AI Reasons and Acts",
+  "file": "reading-4-how-ai-reasons-and-acts.ipynb",
+  "after": 11
  },
  {
   "number": 12,
@@ -70,6 +94,12 @@
   "file": "lecture-13-functions-that-return-values.ipynb"
  },
  {
+  "number": null,
+  "title": "AI 5: Vibe-Coded Programs You Can Read",
+  "file": "reading-5-vibe-coded-programs-you-can-read.ipynb",
+  "after": 13
+ },
+ {
   "number": 14,
   "title": "Modules, and More Functions",
   "file": "lecture-14-modules-and-more-functions.ipynb"
@@ -78,6 +108,12 @@
   "number": 15,
   "title": "Functions: Practice",
   "file": "lecture-15-functions-practice.ipynb"
+ },
+ {
+  "number": null,
+  "title": "AI 6: The Birth of AI, 1943 to 1969",
+  "file": "reading-6-the-birth-of-ai.ipynb",
+  "after": 15
  },
  {
   "number": 16,
@@ -90,6 +126,12 @@
   "file": "lecture-17-strings-slicing-and-methods.ipynb"
  },
  {
+  "number": null,
+  "title": "AI 7: Booms and Winters, 1970 to 1995",
+  "file": "reading-7-booms-and-winters.ipynb",
+  "after": 17
+ },
+ {
   "number": 18,
   "title": "Lists",
   "file": "lecture-18-lists.ipynb"
@@ -98,6 +140,12 @@
   "number": 19,
   "title": "Lists: Slicing, Searching and Sorting",
   "file": "lecture-19-lists-slicing-searching-and-sorting.ipynb"
+ },
+ {
+  "number": null,
+  "title": "AI 8: Neural Networks Learn to See, 1982 to 2012",
+  "file": "reading-8-neural-networks-learn-to-see.ipynb",
+  "after": 19
  },
  {
   "number": 20,
@@ -120,9 +168,21 @@
   "file": "lecture-23-dictionaries-practice-and-introduction-to-classes.ipynb"
  },
  {
+  "number": null,
+  "title": "AI 9: Deep Learning and Transformers, 2010 to 2020",
+  "file": "reading-9-deep-learning-and-transformers.ipynb",
+  "after": 23
+ },
+ {
   "number": 24,
   "title": "Python Object-Oriented Programming",
   "file": "lecture-24-python-object-oriented-programming.ipynb"
+ },
+ {
+  "number": null,
+  "title": "AI 10: AI Today and Tomorrow",
+  "file": "reading-10-ai-today-and-tomorrow.ipynb",
+  "after": 24
  },
  {
   "number": null,
