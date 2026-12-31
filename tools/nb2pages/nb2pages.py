@@ -199,11 +199,13 @@ def slide_minutes(pages):
     listed = {k: int(m) for row in rows for k, m in row.items()}
     own_page = {k for t, row in zip(texts, rows) if not row for k in EXERCISE_LINK.findall(t)}
     minutes = []
-    for text, row in zip(texts, rows):
+    reading = False  # optional reading, and the slides that continue it
+    for page, text, row in zip(pages, texts, rows):
         here = set(EXERCISE_LINK.findall(text))
         stated = re.search(r"^(?:\*\*Required\*\* · )?\*(\d+) minutes?\*\s*$", text, re.M)
         planned = re.search(r'data-minutes="(\d+)"', text)  # a review question: the time isn't shown on the slide
-        if re.search(r"^\*\*Optional\*\* · |^\*Extra reading \(optional\)\*\s*$", text, re.M):
+        reading = bool(re.search(r"^\*Extra reading \(optional\)\*\s*$", text, re.M)) or (reading and page.get("cont", False))
+        if reading or re.search(r"^\*\*Optional\*\* · |^## Image Credits\s*$", text, re.M):
             minutes.append(0)  # students do it on their own
         elif planned:
             minutes.append(int(planned.group(1)))
