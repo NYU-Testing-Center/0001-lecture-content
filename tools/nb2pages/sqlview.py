@@ -88,7 +88,11 @@ def to_sql(code, outer_conns=None):
     def add(sql, stmt, shows):
         sql = textwrap.dedent(sql).strip()
         if not sql:
-            return False
+            items.append("-- Write your query here\n")  # an exercise's empty query = """ """
+            return True
+        if all(not l.strip() or l.strip().startswith("--") for l in sql.split("\n")):
+            items.append(sql + "\n")  # only a comment, e.g. -- Create your view here
+            return True
         if not sql.rstrip().endswith(";"):
             sql = sql.rstrip() + ";"
         items.append("\n".join(_comment_above(lines, stmt.lineno) + [sql]))
@@ -149,7 +153,7 @@ def to_sql(code, outer_conns=None):
             add(q, stmt, shows)
             continue
         if isinstance(stmt, ast.Try):  # try: os.remove("x.db") except: print(...)
-            body_ok = all(isinstance(s, ast.Expr) and isinstance(s.value, ast.Call) and _name(s.value.func) in {"remove", "print"}
+            body_ok = all(isinstance(s, ast.Pass) or isinstance(s, ast.Expr) and isinstance(s.value, ast.Call) and _name(s.value.func) in {"remove", "print"}
                           for s in stmt.body + [h for x in stmt.handlers for h in x.body])
             if not body_ok:
                 return None

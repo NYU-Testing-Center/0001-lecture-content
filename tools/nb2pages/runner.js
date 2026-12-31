@@ -182,7 +182,11 @@ def _nb2_cell(v):
         return '<td class="null">(%d bytes)</td>' % len(v)
     return '<td class="txt">%s</td>' % _nb2_h.escape(str(v))
 
-def _nb2_table(cur):
+def _nb2_ms(seconds):
+    ms = seconds * 1000
+    return "less than 0.1 ms" if ms < 0.1 else "%.1f ms" % ms if ms < 100 else "%.0f ms" % ms
+
+def _nb2_table(cur, clock, t0):
     cols = [d[0] for d in cur.description]
     rows = cur.fetchmany(MAX_ROWS + 1)
     more = len(rows) > MAX_ROWS
@@ -192,11 +196,13 @@ def _nb2_table(cur):
         total = MAX_ROWS + 1 + rest
     else:
         total = len(rows)
+    took = clock() - t0
     head = "".join("<th>%s</th>" % _nb2_h.escape(str(c)) for c in cols)
     body = "".join("<tr>" + "".join(_nb2_cell(v) for v in r) + "</tr>" for r in rows)
     note = "%d row%s" % (total, "" if total == 1 else "s")
     if more:
         note += " (showing the first %d)" % MAX_ROWS
+    note += " · " + _nb2_ms(took)
     return '<table class="sql"><thead><tr>%s</tr></thead><tbody>%s</tbody></table><p>%s</p>' % (head, body, note)
 
 def _nb2_strip_comments(stmt):
@@ -205,6 +211,7 @@ def _nb2_strip_comments(stmt):
 
 def _nb2_sql(script, conn):
     import sqlite3
+    from time import perf_counter as clock
     stmts, buf, line, start = [], "", 1, 1
     for piece in script.splitlines(True):
         if not buf.strip():
@@ -221,6 +228,7 @@ def _nb2_sql(script, conn):
         if not _nb2_strip_comments(stmt).rstrip(";").strip():
             continue
         first = next((l for l in stmt.splitlines() if l.strip() and not l.strip().startswith("--")), "")
+        t0 = clock()
         try:
             cur = conn.execute(stmt)
         except sqlite3.Error as e:
@@ -229,7 +237,7 @@ def _nb2_sql(script, conn):
                         % (start, _nb2_h.escape(str(e)), _nb2_h.escape(first.strip()[:120])))
             continue
         if cur.description:
-            js.nb2_html(_nb2_table(cur))
+            js.nb2_html(_nb2_table(cur, clock, t0))
         else:
             verb = _nb2_strip_comments(stmt).split(None, 1)[0].upper()
             if verb in ("INSERT", "UPDATE", "DELETE", "REPLACE") and cur.rowcount >= 0:
