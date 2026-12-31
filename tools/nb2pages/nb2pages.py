@@ -35,8 +35,10 @@ the web output and the notebooks (e.g. the repository root).
 import datetime
 import ast
 import builtins
+import hashlib
 import html
 import json
+import multiprocessing
 import os
 import re
 import shutil
@@ -47,6 +49,7 @@ import markdown
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import texmath  # noqa: E402
 import vendor  # noqa: E402
+import browse  # noqa: E402
 from sqlview import to_sql  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -410,6 +413,33 @@ def human_size(n):
     return f"{n / 1e6:.0f} MB" if n >= 1e6 else f"{max(n / 1e3, 1):.0f} KB"
 
 
+def plural(n, word):
+    return f"{n:,} {word}{'' if n == 1 else 's'}"
+
+
+def browse_html(b):
+    """The closed "Browse the database" panel. browse.js fills it in when it is opened."""
+    if not b:
+        return ""
+    sources = b["sources"]
+    kinds = {s["kind"] for s in sources}
+    names = ", ".join(f'<code>{html.escape(s["name"])}</code>' for s in sources if s["name"] != "in memory" and s["kind"] not in ("mongo", "graph"))
+    tables = [t for s in sources for t in s.get("tables", [])]
+    if kinds == {"graph"}:
+        label, size = "Browse the graph", f'{plural(len(sources[0]["graph"]["nodes"]), "node")}, {plural(len(sources[0]["graph"]["relationships"]), "relationship")}'
+    elif kinds == {"mongo"}:
+        label, size = "Browse the collections", ", ".join(f'{html.escape(t["name"])}: {plural(t["total"], "document")}' for t in tables)
+    elif "sqlite" in kinds or "mongo" in kinds:
+        label = "Browse the database" if len(sources) == 1 else "Browse the data"
+        size = f'{html.escape(tables[0]["name"])}: {plural(tables[0]["total"], "row")}' if len(tables) == 1 and tables[0]["total"] is not None else plural(len(tables), "table")
+    else:
+        label = "Browse the file" if len(sources) == 1 else "Browse the files"
+        size = plural(tables[0]["total"], "row") if len(sources) == 1 and tables else ""
+    name = html.escape(sources[0]["name"]) if len(sources) == 1 else ""
+    return (f'<details class="browse" data-src="../assets/browse/{b["file"]}" data-name="{name}"><summary>{label} {names} '
+            f'<span>{f"({size})" if size else ""}</span></summary><div class="browse-body"></div></details>')
+
+
 def page_html(i, n, p, lecture_title, slug, meetings=""):
     prev_link = f"page-{i-1:02d}.html" if i > 1 else "index.html"
     next_link = f"page-{i+1:02d}.html" if i < n else "index.html"
@@ -486,6 +516,7 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
 <article class="text">
 {body}
 </article>
+{browse_html(p.get("browse"))}
 {code_block}
 </main>
 {nav_html}
@@ -495,6 +526,7 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
 <script src="../assets/pages.js"></script>
 <script src="../assets/account.js" defer></script>
 <script src="../assets/solutions.js" defer></script>
+{'<script src="../assets/browse.js" defer></script>' if p.get("browse") else ''}
 {'<script src="../assets/graph.js" defer></script>' if 'class="language-cypher"' in body or 'data-neo4j=' in body else ''}
 </body>
 </html>
@@ -747,6 +779,51 @@ def lecture_title_for(nb_path):
     return title
 
 
+def add_browsing(pages, nb_dir, folder, lecture):
+    """Give each page that uses a database or a data file a panel to browse it in (browse.py)."""
+    todo = {k: p["run"] for k, p in enumerate(pages) if p["code"] is not None and
+            (p["run"]["files"] or re.search(r"sqlite3|pymongo", json.dumps([p["run"]["setup"], p["run"]["code"], p["run"].get("prelude")])))}
+    found = {}
+    if any("pymongo" in json.dumps(r["setup"]) + r["code"] for r in todo.values()):
+        vendor.use_mongomock()
+    if todo:
+        import pandas  # noqa: F401  once here, not in every worker
+        with multiprocessing.get_context("fork").Pool() as pool:
+            found = dict(zip(todo, pool.starmap(browse.snapshot, [(r, nb_dir) for r in todo.values()], chunksize=1)))
+    saved = os.path.join(nb_dir, "neo4j-saved.json")
+    graph = None
+    last = None
+    for k, p in enumerate(pages):
+        text = "\n".join(p["md"])
+        b = found.get(k)
+        if k in todo and not b:
+            print(f"  {lecture} page {k + 1}: nothing to browse")
+        if p["code"] is None:
+            # A slide with no code: the data file it names, or for SQL, the database of the slide before
+            names = [f for f in dict.fromkeys(re.findall(r"[\w-]+\.(?:db|csv)\b", text)) if os.path.isfile(os.path.join(nb_dir, f))]
+            sources = []
+            for f in names:
+                if f.endswith(".db"):
+                    b = browse.snapshot({"code": f'import sqlite3\nconn = sqlite3.connect("{f}")', "setup": [], "files": [{"path": f}]}, nb_dir)
+                    sources += b["sources"] if b else []
+                else:
+                    sources.append(browse.file_source(os.path.join(nb_dir, f), f))
+            b = {"when": "before", "sources": sources} if sources else last if re.search(r"\bSELECT\b", text) else None
+            if "```cypher" in text or 'data-exercise="' in text and "Cypher" in text:
+                if "CREATE (" not in text and os.path.isfile(saved):   # those slides make their own graph
+                    graph = graph or {"when": "before", "sources": [browse.graph_source(json.load(open(saved, encoding="utf-8"))["MATCH (n) RETURN n"])]}
+                    b = graph
+        elif b:
+            last = dict(b, when="before") if any(s["kind"] == "sqlite" for s in b["sources"]) else None
+        if b:
+            data = json.dumps(b, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+            name = hashlib.sha256(data.encode()).hexdigest()[:16] + ".json"
+            os.makedirs(folder, exist_ok=True)
+            with open(os.path.join(folder, name), "w", encoding="utf-8") as fh:
+                fh.write(data)
+            p["browse"] = dict(b, file=name)
+
+
 def build_lecture(nb_path, out_dir):
     nb = json.load(open(nb_path, encoding="utf-8"))
     cells = nb["cells"]
@@ -811,6 +888,8 @@ def build_lecture(nb_path, out_dir):
             if orig:
                 pages[k]["run"]["db"] = orig.group(1)
 
+    add_browsing(pages, nb_dir, os.path.join(out_dir, "..", "assets", "browse"), os.path.basename(nb_path))
+
     title = lecture_title_for(nb_path)
     os.makedirs(out_dir, exist_ok=True)
     for f in os.listdir(out_dir):
@@ -850,7 +929,7 @@ def copy_assets(web_root, needs_cal_housing=False, source=""):
         if os.path.isdir(name):
             shutil.rmtree(at, ignore_errors=True)
             shutil.copytree(name, at, ignore=shutil.ignore_patterns(".*"))
-    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js", "turtle.js", "turtle.py"):
+    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js", "browse.js", "browse.py", "turtle.js", "turtle.py"):
         shutil.copy(os.path.join(HERE, name), os.path.join(assets, name))
     # Answers to the Cypher queries on the slides, shown while the Neo4j server is off (graph.js)
     answers = os.path.join(source if os.path.isdir(source) else os.path.dirname(source), "neo4j-saved.json")
@@ -889,6 +968,7 @@ def main():
     source, out = args
     if os.path.isdir(source):
         lectures = []
+        shutil.rmtree(os.path.join(out, "assets", "browse"), ignore_errors=True)
         for f in sorted(os.listdir(source)):
             if re.match(r"((lecture|reading)-\d+.*|syllabus|review)\.ipynb$", f):
                 slug = re.match(r"(lecture|reading)-\d+|syllabus|review", f).group(0)

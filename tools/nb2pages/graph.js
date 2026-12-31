@@ -187,6 +187,8 @@
     wrapBox.appendChild(legend); wrapBox.appendChild(pic); wrapBox.appendChild(info); box.appendChild(wrapBox);
   }
 
+  window.nb2pagesDraw = draw;   // also for browse.js
+
   function cell(v) {
     if (v === null) return "null";
     if (Array.isArray(v)) return v.map(cell).join(", ");

@@ -385,6 +385,8 @@
       } else if (m.type === "setup-error") {
         write("(The earlier code on page " + m.page + " that this example builds on raised an error:\n" +
               m.error.replace(/\n?$/, "\n") + ")\n", "err");
+      } else if (m.type === "data") {
+        if (window.nb2pagesData) window.nb2pagesData(m.data ? JSON.parse(m.data) : null);  // browse.js
       } else if (m.type === "input") {
         this.askInput(m.id);
       } else if (m.type === "need-input") {
@@ -420,7 +422,7 @@
       this.worker.postMessage({
         type: "run", code: this.code, stdinUrl: stdinUrl,
         answers: this.answers, seed: this.seed, skip: this.progLen, skipRich: this.richCount,
-        setup: payload.setup || [],
+        setup: payload.setup || [], browse: !!window.nb2pagesData,
         lang: payload.lang || "python", prelude: payload.prelude || "", conn: payload.conn || null,
         files: (payload.files || []).map(function (f) { return { path: f.path, url: new URL(f.url, location.href).href }; })
       });

@@ -17,6 +17,8 @@ esac
 # A stand-in: this repository is public, so the server fills in the course assistants and their addresses
 WHO=$(mktemp)
 echo '{"": [{"name": "Course assistants", "email": "filled-in-by-the-server"}]}' > "$WHO"
+# browse.py runs the database slides to see what data they start from
+[ -z "$GITHUB_ACTIONS" ] || pip install --quiet pandas==2.2.3 pytz packaging
 mkdir -p "$OUT"
 ( cd "$REPO" && python3 "$HERE/nb2pages.py" notebooks web --course "$COURSE" --assistants "$WHO" --subtitle "$SUBTITLE" --see-also "$ALSO" )
 rm -f "$WHO"

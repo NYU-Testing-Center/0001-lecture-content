@@ -6,6 +6,7 @@
 //               {type: "out", text} | {type: "html", html} | {type: "img", png}
 //               {type: "input", id} | {type: "need-input"}
 //               {type: "setup-error", page, error}
+//               {type: "data", data}   what the run left in its databases, for browse.js (JSON; "" if it changed nothing)
 //               {type: "done", ok, error?, ms}
 //
 // Every run starts clean: a new namespace, a new working folder holding fresh copies of
@@ -393,6 +394,23 @@ async function stageFiles(dir, files) {
   }
 }
 
+// The slide's "Browse the database" panel shows what a run did to the data (browse.py).
+let browse = null;
+async function watchData(allCode) {
+  if (!/sqlite3|pymongo/.test(allCode)) return false;
+  if (!browse) {
+    const r = await fetch(new URL("browse.py", self.location.href));
+    if (!r.ok) return false;
+    await py.loadPackage("sqlite3", { errorCallback: () => {} });   // browse.py needs it, also on the MongoDB slides
+    browse = py.globals.get("dict")();
+    py.runPython(await r.text(), { globals: browse, filename: "<browse>" });
+  }
+  return true;
+}
+function sendData(ns) {
+  try { postMessage({ type: "data", data: browse.get("after")(ns) }); } catch (err) { console.error(err); /* the run itself went fine */ }
+}
+
 function setSilent(on) {
   silent = on;
   if (py) py.runPython("import sys; sys._nb2_silent = " + (on ? "True" : "False"));
@@ -410,11 +428,12 @@ onmessage = async (e) => {
   await ready;
   const t0 = performance.now();
   const setup = msg.setup || [];
-  let ns = null;
+  let ns = null, watching = false;
   try {
     await ensurePackages(setup.map((s) => s.code).concat(msg.lang === "sql" ? ["import sqlite3", msg.prelude || ""] : [msg.code]).join("\n"));
     const dir = py.runPython("_nb2_fresh_dir()");
     await stageFiles(dir, msg.files || []);
+    if (msg.browse) watching = await watchData(setup.map((s) => s.code).concat(msg.prelude || "", msg.code).join("\n")).catch((err) => { console.error(err); return false; });
     status("Running…");
     // Each run starts from a clean namespace, like restarting the kernel.
     ns = py.globals.get("dict")();
@@ -437,20 +456,25 @@ onmessage = async (e) => {
       setSilent(false);
       const conn = ns.get(msg.conn);
       if (!conn) throw new Error("The database connection '" + msg.conn + "' wasn't set up.");
+      if (watching) browse.get("before")(ns);
       const errs = py.globals.get("_nb2_sql")(msg.code, conn);
       flush();
+      if (watching) sendData(ns);
       postMessage({ type: "done", ok: true, sqlErrors: errs, ms: performance.now() - t0 });
       return;
     }
+    if (watching) browse.get("before")(ns);
     await runIn(msg.code, ns, true);
     emit(decoder.decode());
     flush();
+    if (watching) sendData(ns);
     postMessage({ type: "done", ok: true, ms: performance.now() - t0 });
   } catch (err) {
     setSilent(false);
     if (needInput) { flush(); postMessage({ type: "need-input" }); return; }
     emit(decoder.decode());
     flush();
+    if (watching && ns) sendData(ns);
     postMessage({ type: "done", ok: false, error: tidyError(err.message || err), ms: performance.now() - t0 });
   } finally {
     if (ns) ns.destroy();

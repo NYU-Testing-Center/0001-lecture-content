@@ -160,6 +160,18 @@ def package_files():
     return lock, files
 
 
+def use_mongomock():
+    """Let this Python run the MongoDB slides the way the browser does, with the same mongomock."""
+    import types
+    for name in ("mongomock", "sentinels"):
+        _, _, _, url, sha256 = WHEELS[name]
+        sys.path.append(fetch(url, sha256))
+    import mongomock
+    sys.modules["pymongo"] = types.ModuleType("pymongo")
+    sys.modules["pymongo"].MongoClient = mongomock.MongoClient
+    sys.modules["pymongo"].ASCENDING, sys.modules["pymongo"].DESCENDING = 1, -1
+
+
 def install(assets):
     vendor = os.path.join(assets, "vendor")
     keep = set()
