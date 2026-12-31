@@ -192,7 +192,7 @@ def slide_minutes(pages):
 
     An exercise page takes the time it states ("*3 minutes*"). A table that lists exercises
     takes the sum of its Minutes column, without the exercises that have a page of their own.
-    A page marked "*Extra practice (optional)*" or "*Extra reading (optional)*" takes no class time.
+    A page marked "**Optional** · ..." or "*Extra reading (optional)*" takes no class time.
     """
     texts = ["\n".join(p["md"]) for p in pages]
     rows = [dict(EXERCISE_ROW.findall(t)) for t in texts]
@@ -201,9 +201,9 @@ def slide_minutes(pages):
     minutes = []
     for text, row in zip(texts, rows):
         here = set(EXERCISE_LINK.findall(text))
-        stated = re.search(r"^\*(\d+) minutes?\*\s*$", text, re.M)
+        stated = re.search(r"^(?:\*\*Required\*\* · )?\*(\d+) minutes?\*\s*$", text, re.M)
         planned = re.search(r'data-minutes="(\d+)"', text)  # a review question: the time isn't shown on the slide
-        if re.search(r"^\*Extra (practice|reading) \(optional\)\*\s*$", text, re.M):
+        if re.search(r"^\*\*Optional\*\* · |^\*Extra reading \(optional\)\*\s*$", text, re.M):
             minutes.append(0)  # students do it on their own
         elif planned:
             minutes.append(int(planned.group(1)))
