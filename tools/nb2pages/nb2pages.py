@@ -527,6 +527,7 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
 <script src="../assets/account.js" defer></script>
 <script src="../assets/solutions.js" defer></script>
 {'<script src="../assets/browse.js" defer></script>' if p.get("browse") else ''}
+<script src="../assets/chat.js" defer></script>
 {'<script src="../assets/graph.js" defer></script>' if 'class="language-cypher"' in body or 'data-neo4j=' in body else ''}
 </body>
 </html>
@@ -929,7 +930,7 @@ def copy_assets(web_root, needs_cal_housing=False, source=""):
         if os.path.isdir(name):
             shutil.rmtree(at, ignore_errors=True)
             shutil.copytree(name, at, ignore=shutil.ignore_patterns(".*"))
-    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js", "browse.js", "browse.py", "turtle.js", "turtle.py"):
+    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js", "browse.js", "browse.py", "chat.js", "turtle.js", "turtle.py"):
         shutil.copy(os.path.join(HERE, name), os.path.join(assets, name))
     # Answers to the Cypher queries on the slides, shown while the Neo4j server is off (graph.js)
     answers = os.path.join(source if os.path.isdir(source) else os.path.dirname(source), "neo4j-saved.json")
