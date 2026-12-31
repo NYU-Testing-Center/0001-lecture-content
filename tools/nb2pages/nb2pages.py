@@ -204,8 +204,10 @@ def slide_minutes(pages):
         here = set(EXERCISE_LINK.findall(text))
         stated = re.search(r"^(?:\*\*Required\*\* · )?\*(\d+) minutes?\*\s*$", text, re.M)
         planned = re.search(r'data-minutes="(\d+)"', text)  # a review question: the time isn't shown on the slide
-        reading = bool(re.search(r"^\*Extra reading \(optional\)\*\s*$", text, re.M)) or (reading and page.get("cont", False))
-        if reading or re.search(r"^\*\*Optional\*\* · |^## Image Credits\s*$", text, re.M):
+        marked = bool(re.search(r"^\*Extra reading \(optional\)\*\s*$", text, re.M))
+        # a label on a titled slide covers the slides that continue it; on one of those, only that slide
+        reading = reading if page.get("cont", False) else marked
+        if marked or reading or re.search(r"^\*\*Optional\*\* · |^## Image Credits\s*$", text, re.M):
             minutes.append(0)  # students do it on their own
         elif planned:
             minutes.append(int(planned.group(1)))
