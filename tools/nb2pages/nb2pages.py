@@ -871,6 +871,9 @@ def add_browsing(pages, nb_dir, folder, lecture):
                     b = graph
         elif b:
             last = dict(b, when="before") if any(s["kind"] == "sqlite" for s in b["sources"]) else None
+        if b and all("text" not in x and all(t["total"] == 0 for t in x.get("tables", [])) for x in b["sources"]):
+            print(f"  {lecture} page {k + 1}: no rows to browse")
+            b = None
         if b:
             data = json.dumps(b, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
             name = hashlib.sha256(data.encode()).hexdigest()[:16] + ".json"
