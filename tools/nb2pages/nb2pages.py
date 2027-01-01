@@ -714,7 +714,7 @@ def timeline_html(lectures, schedule, readings=None):
         slides_end = SLIDES_END.get(slug) if schedule.get("show_slides_end") and slug.startswith("lecture-") else None
         return (f'<a href="{slug}/index.html">{html.escape(title)}</a>'
                 + (f' <span class="muted">{clock(minutes)}'
-                   + (f" &middot; slides end at {clock(slides_end)}" if slides_end else "") + "</span>" if minutes else ""))
+                   + (f" &middot; lecture material ends at {clock(slides_end)}" if slides_end else "") + "</span>" if minutes else ""))
 
     undated, last = [], None
     for slug, title, n_pages, minutes in lectures:
@@ -779,7 +779,7 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None,
     note = ('<p class="muted times">All dates are tentative. Homework is due on Sundays. You take quizzes, retakes and the final exam in the testing '
             'center, at a time you book in PrairieTest. Each quiz covers the homework with the same number. The time next to each lecture '
             'is a rough estimate that includes the exercises, and we may not finish all of them in class.'
-            + (" &ldquo;Slides end at&rdquo; is the time when the last slide that isn't an exercise ends; any exercises after that come at the end."
+            + (" The lecture material ends with the last slide that isn't an exercise. Any exercises after that can be done later if we run out of time."
                if schedule.get("show_slides_end") else "")
             + (" " + html.escape(schedule["note"]) if schedule.get("note") else "")
             + (" Watch each module's videos before you take its quiz on Brightspace. Module quizzes are due on Tuesdays at 11:59 PM."
