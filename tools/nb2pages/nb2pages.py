@@ -428,16 +428,34 @@ def plural(n, word):
     return f"{n:,} {word}{'' if n == 1 else 's'}"
 
 
+DATASET_IDS = {}   # file name -> its id on the course's datasets page, which opens a dataset at datasets/#ID
 IDE_DATABASES = set()   # the course's databases that the instructor's database IDE has: those on its datasets page
 
 
-def ide_databases(nb_dir):
+def dataset_catalog(nb_dir):
+    """What the course's datasets page lists. Empty for a course without one."""
     page = os.path.join(nb_dir, "..", "datasets", "index.html")
     if not os.path.isfile(page):
-        return set()
+        return []
     text = open(page, encoding="utf-8").read()
     start = text.index("window.CATALOG = ") + len("window.CATALOG = ")
-    return {d["name"] for d in json.JSONDecoder().raw_decode(text[start:])[0] if d["kind"] == "sqlite"}
+    return json.JSONDecoder().raw_decode(text[start:])[0]
+
+
+def datasets_html(p):
+    """Links to the datasets page for the data files that a slide uses: those its own code opens, its text names
+    or its browsing panel shows; if there are none, those that the earlier code it builds on opens."""
+    run = p.get("run") or {}
+    text = "\n".join(p["md"])
+    code = "\n".join(str(run.get(k) or "") for k in ("code", "python", "prelude", "db"))
+    browsed = [s["name"] for s in (p.get("browse") or {}).get("sources", [])]
+    found = [n for n in DATASET_IDS if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", code + "\n" + text) or n in browsed]
+    found = found or [n for n in DATASET_IDS if n in {os.path.basename(f["path"]) for f in run.get("files", [])}]
+    links = {DATASET_IDS[n]: n for n in found if f'datasets/#{DATASET_IDS[n]}' not in text}   # the slide may have its own link
+    if not links:
+        return ""
+    return ('<p class="datasets">' + ("Dataset" if len(links) == 1 else "Datasets") + " to explore or download: "
+            + ", ".join(f'<a href="../datasets/#{i}" target="datasets">{html.escape(n)}</a>' for i, n in links.items()) + "</p>")
 
 
 def browse_html(b):
@@ -558,6 +576,7 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
 {body}
 </article>
 {browse_html(p.get("browse"))}
+{datasets_html(p)}
 {ide}
 {code_block}
 </main>
@@ -965,7 +984,10 @@ def build_lecture(nb_path, out_dir):
             if orig:
                 pages[k]["run"]["db"] = orig.group(1)
 
-    IDE_DATABASES.update(ide_databases(nb_dir))
+    for d in dataset_catalog(nb_dir):
+        DATASET_IDS.update({n: d["id"] for n in [d["name"]] + d["aliases"]})
+        if d["kind"] == "sqlite":
+            IDE_DATABASES.add(d["name"])
     if sum(1 for p in pages if (p.get("run") or {}).get("lang") == "sql") > 1:   # a lecture about SQLite
         for p in pages:
             p["sqlite_lecture"] = True

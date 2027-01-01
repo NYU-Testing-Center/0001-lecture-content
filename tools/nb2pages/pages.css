@@ -463,3 +463,6 @@ body.editing-page .edit-open { visibility: hidden; }
 .ide[hidden] { display: none; }
 .ide .btn { font-size: 0.78em; border-width: 1px; }
 @media print { .ide { display: none; } }
+
+/* Links from a slide to the datasets that it uses, on the datasets page */
+p.datasets { margin: .6rem 0; font-size: .85em; color: var(--muted, #625d6e); }
