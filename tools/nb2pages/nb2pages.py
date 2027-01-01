@@ -724,7 +724,7 @@ def timeline_html(lectures, schedule, readings=None):
     return "\n".join(out)
 
 
-def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None, readings=None):
+def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None, readings=None, datasets=False):
     schedule = schedule or {}
     who = {k: html.escape(v) for k, v in schedule.get("instructor", {}).items()}
     contact = (f'<p class="contact"><b>{who["name"]}</b> &nbsp;·&nbsp; <a href="mailto:{who["email"]}">{who["email"]}</a>'
@@ -745,6 +745,8 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None,
         top.append('<a class="btn" href="project/index.html">Vibe coding project</a>')
     if schedule.get("modules"):
         top.append(f'<a class="btn" href="{html.escape(schedule["modules"]["all_videos"])}">Module videos</a>')
+    if datasets:
+        top.append('<a class="btn" href="datasets/">Datasets</a>')
     top_html = f'<p class="top-links">{" ".join(top)}</p>\n' if top else ""
     subtitle_html = f'<p class="subtitle">{html.escape(subtitle)}</p>\n' if subtitle else ""
     links = " · ".join(f'<a href="{html.escape(url)}">{html.escape(label)} &rarr;</a>' for label, url in see_also)
@@ -1028,7 +1030,8 @@ def main():
         schedule = schedule_for(source)
         readings = {re.match(r"reading-\d+", e["file"]).group(0): e["after"] for e in manifest_for(source) if e.get("after")}
         with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as fh:
-            fh.write(course_index_html(course, lectures, see_also, subtitle, schedule, readings))
+            fh.write(course_index_html(course, lectures, see_also, subtitle, schedule, readings,
+                                       datasets=os.path.isdir(os.path.join(source, "..", "datasets"))))
         wanted = {l[0] for l in lectures}
         for d in os.listdir(out):
             if re.fullmatch(r"(lecture|reading)-\d+", d) and d not in wanted:
