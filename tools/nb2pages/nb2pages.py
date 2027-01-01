@@ -426,6 +426,18 @@ def plural(n, word):
     return f"{n:,} {word}{'' if n == 1 else 's'}"
 
 
+IDE_DATABASES = set()   # the course's databases that the instructor's database IDE has: those on its datasets page
+
+
+def ide_databases(nb_dir):
+    page = os.path.join(nb_dir, "..", "datasets", "index.html")
+    if not os.path.isfile(page):
+        return set()
+    text = open(page, encoding="utf-8").read()
+    start = text.index("window.CATALOG = ") + len("window.CATALOG = ")
+    return {d["name"] for d in json.JSONDecoder().raw_decode(text[start:])[0] if d["kind"] == "sqlite"}
+
+
 def browse_html(b):
     """The closed "Browse the database" panel. browse.js fills it in when it is opened."""
     if not b:
@@ -447,6 +459,23 @@ def browse_html(b):
     name = html.escape(sources[0]["name"]) if len(sources) == 1 else ""
     return (f'<details class="browse" data-src="../assets/browse/{b["file"]}" data-name="{name}"><summary>{label} {names} '
             f'<span>{f"({size})" if size else ""}</span></summary><div class="browse-body"></div></details>')
+
+
+def ide_html(p):
+    """For a slide that uses SQLite: a place for the instructor's link to the database IDE (ide.js). Empty for everyone else."""
+    run = p.get("run") or {}
+    text = "\n".join(p["md"])
+    code = "\n".join(str(run.get(k) or "") for k in ("code", "python", "prelude", "db"))
+    setup = "\n".join(x["code"] for x in run.get("setup", []))
+    browsed = [s["name"] for s in (p.get("browse") or {}).get("sources", []) if s["kind"] == "sqlite"]
+    if not (browsed or run.get("lang") == "sql" or re.search(r"sqlite3|\.db\b", code + setup) or re.search(r"\bSELECT\b|[\w-]\.db\b", text)
+            or p.get("sqlite_lecture") and "SQLite" in text):
+        return ""
+    for where in (code, text, "\n".join(browsed), setup):
+        names = [f for f in dict.fromkeys(re.findall(r"[\w-]+\.db\b", where)) if f in IDE_DATABASES]
+        if names:
+            break
+    return f'<p class="ide" data-db="{html.escape(",".join(names))}" hidden></p>'
 
 
 def page_html(i, n, p, lecture_title, slug, meetings=""):
@@ -502,6 +531,7 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
                     f'  <a class="btn primary" href="{next_link}">{"Next" if i < n else "Contents"} &rarr;</a>\n</nav>')
     lecture_no = int((re.search(r"\d+", slug) or [0])[0])
     color = SLIDE_COLORS[(i - 1 + 5 * lecture_no) % len(SLIDE_COLORS)]
+    ide = ide_html(p) if IDE_DATABASES else ""
     nav_top = nav_html.replace("<nav>", '<nav class="top">', 1)
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -526,6 +556,7 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
 {body}
 </article>
 {browse_html(p.get("browse"))}
+{ide}
 {code_block}
 </main>
 {nav_html}
@@ -537,6 +568,7 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
 <script src="../assets/search.js" defer></script>
 <script src="../assets/edit.js" defer></script>
 <script src="../assets/solutions.js" defer></script>
+{'<script src="../assets/ide.js" defer></script>' if ide else ''}
 {'<script src="../assets/browse.js" defer></script>' if p.get("browse") else ''}
 <script src="../assets/chat.js" defer></script>
 {'<script src="../assets/graph.js" defer></script>' if 'class="language-cypher"' in body or 'data-neo4j=' in body else ''}
@@ -912,6 +944,10 @@ def build_lecture(nb_path, out_dir):
             if orig:
                 pages[k]["run"]["db"] = orig.group(1)
 
+    IDE_DATABASES.update(ide_databases(nb_dir))
+    if sum(1 for p in pages if (p.get("run") or {}).get("lang") == "sql") > 1:   # a lecture about SQLite
+        for p in pages:
+            p["sqlite_lecture"] = True
     add_browsing(pages, nb_dir, os.path.join(out_dir, "..", "assets", "browse"), os.path.basename(nb_path))
 
     title = lecture_title_for(nb_path)
@@ -986,7 +1022,7 @@ def copy_assets(web_root, needs_cal_housing=False, source=""):
         if os.path.isdir(name):
             shutil.rmtree(at, ignore_errors=True)
             shutil.copytree(name, at, ignore=shutil.ignore_patterns(".*"))
-    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js", "browse.js", "browse.py", "chat.js", "edit.js", "search.js", "turtle.js", "turtle.py"):
+    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js", "browse.js", "browse.py", "ide.js", "chat.js", "edit.js", "search.js", "turtle.js", "turtle.py"):
         shutil.copy(os.path.join(HERE, name), os.path.join(assets, name))
     # Answers to the Cypher queries on the slides, shown while the Neo4j server is off (graph.js)
     answers = os.path.join(source if os.path.isdir(source) else os.path.dirname(source), "neo4j-saved.json")

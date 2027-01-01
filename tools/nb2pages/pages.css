@@ -455,3 +455,9 @@ body.editing-page .edit-open { visibility: hidden; }
 .edit-ok { color: #157a33; }
 .edit-draft { position: sticky; top: 0; z-index: 30; padding: 0.4em 1em; background: #fff3c4; color: #5c4300; text-align: center; font-size: 16px; font-weight: 600; }
 @media print { .edit-open, .edit-draft { display: none; } }
+
+/* ---- the instructor's link to the database IDE (ide.js) ---- */
+.ide { display: flex; flex-wrap: wrap; gap: 0.5em; margin: 0.8em 0; }
+.ide[hidden] { display: none; }
+.ide .btn { font-size: 0.78em; border-width: 1px; }
+@media print { .ide { display: none; } }
