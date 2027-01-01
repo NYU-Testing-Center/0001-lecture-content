@@ -699,6 +699,9 @@ def day(iso):
     return f"{d:%a}, {d:%b} {d.day}"
 
 
+SLIDES_END = {}  # lecture folder -> minutes from the start to the end of its last slide that isn't an exercise
+
+
 def timeline_html(lectures, schedule, readings=None):
     """Everything in the course, in order of date: lectures, homework, quizzes, retakes and key dates.
 
@@ -708,8 +711,10 @@ def timeline_html(lectures, schedule, readings=None):
     rows = []  # (date, order within the day, kind, html for the date, html for the item)
 
     def lecture_item(slug, title, n_pages, minutes):
+        slides_end = SLIDES_END.get(slug) if schedule.get("show_slides_end") and slug.startswith("lecture-") else None
         return (f'<a href="{slug}/index.html">{html.escape(title)}</a>'
-                + (f' <span class="muted">{clock(minutes)}</span>' if minutes else ""))
+                + (f' <span class="muted">{clock(minutes)}'
+                   + (f" &middot; slides end at {clock(slides_end)}" if slides_end else "") + "</span>" if minutes else ""))
 
     undated, last = [], None
     for slug, title, n_pages, minutes in lectures:
@@ -774,6 +779,8 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None,
     note = ('<p class="muted times">All dates are tentative. Homework is due on Sundays. You take quizzes, retakes and the final exam in the testing '
             'center, at a time you book in PrairieTest. Each quiz covers the homework with the same number. The time next to each lecture '
             'is a rough estimate that includes the exercises, and we may not finish all of them in class.'
+            + (" &ldquo;Slides end at&rdquo; is the time when the last slide that isn't an exercise ends; any exercises after that come at the end."
+               if schedule.get("show_slides_end") else "")
             + (" " + html.escape(schedule["note"]) if schedule.get("note") else "")
             + (" Watch each module's videos before you take its quiz on Brightspace. Module quizzes are due on Tuesdays at 11:59 PM."
                if schedule.get("modules") else "") + '</p>\n' if schedule else "")
@@ -902,10 +909,12 @@ def build_lecture(nb_path, out_dir):
     meetings = meetings_html(schedule.get("sections", []), lecture.group(1)) if lecture else ""
 
     pages = build_pages(cells)
-    elapsed = 0
+    elapsed = slides_end = 0
     for p, m in zip(pages, slide_minutes(pages)):
         p["start"] = elapsed
         elapsed += m
+        if "data-exercise=" not in "\n".join(p["md"]):
+            slides_end = elapsed
     code_pages = [k for k, p in enumerate(pages) if p["code"] is not None]
     chunks = [pages[k]["code"] for k in code_pages]
     infos, deps, import_lines = dependencies(chunks, nb_dir)
@@ -970,7 +979,7 @@ def build_lecture(nb_path, out_dir):
     n_cells = sum(1 for c in cells if c["cell_type"] == "code" and src(c).strip() and not is_colab_setup(src(c)))
     assert len(code_pages) == n_cells, "every code cell should land on exactly one page"
     stats = {
-        "pages": len(pages), "minutes": elapsed, "code": len(code_pages),
+        "pages": len(pages), "minutes": elapsed, "slides_end": slides_end, "code": len(code_pages),
         "with_setup": sum(1 for d in deps if d),
         "sql": sum(1 for k in code_pages if pages[k]["run"].get("lang") == "sql"),
         "unsupported": sum(1 for k in code_pages if pages[k]["run"]["unsupported"]),
@@ -1072,6 +1081,7 @@ def main():
                 slug = re.match(r"(lecture|reading)-\d+|syllabus|review|project", f).group(0)
                 title, st = build_lecture(os.path.join(source, f), os.path.join(out, slug))
                 lectures.append((slug, title, st["pages"], st["minutes"]))
+                SLIDES_END[slug] = st.get("slides_end")
                 print(f"{slug}: {st['pages']} pages, {st['code']} code, {st['sql']} as SQL"
                       f" ({st['with_setup']} reuse earlier code, {st['unsupported']} can't run in a browser)")
         schedule = schedule_for(source)
