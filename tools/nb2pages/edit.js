@@ -228,6 +228,11 @@
     }
     if (busy) log.appendChild(el("div", "msg assistant thinking", busy));
     if (problem) log.appendChild(el("div", "chat-problem", problem));
+    if (!busy && !here && (problem || state.talk.length && state.sent !== state.talk.length)) {
+      var pass = log.appendChild(el("p", "edit-pass"));
+      pass.appendChild(button("other", "Send to Claude", passOn));
+      pass.appendChild(el("span", "", "for what can\u2019t be changed here, such as how the site works"));
+    }
     send.disabled = !!busy;
     if (!busy && here) {
       bar.appendChild(button("send", "Publish", publish));
@@ -262,6 +267,21 @@
       if (!state.draft && draftId) { location.href = location.pathname; return; }   // the changes cancelled out
       draw();
     }).catch(function (e) { busy = ""; state.talk.pop(); if (!box.value) box.value = text; draw(e.message); });
+  }
+
+  // For Claude Code, which can also change the site's software: the server keeps the conversation until then
+  function passOn() {
+    var more = box.value.trim(), talk = state.talk.map(function (m) { return { role: m.role, text: m.text }; });
+    if (more) talk.push({ role: "user", text: more });
+    if (busy) return;
+    busy = "Sending\u2026"; draw();
+    call("send", { page: location.pathname, messages: talk }).then(function () {
+      busy = "";
+      if (more) { state.talk.push({ role: "user", text: more }); box.value = ""; }
+      state.talk.push({ role: "assistant", text: "Saved for Claude. Next time you write to Claude Code, ask it to check the requests from the lecture site." });
+      state.sent = state.talk.length;
+      keep(); draw();
+    }).catch(function (e) { busy = ""; draw(e.message); });
   }
 
   // ---- Publish and undo. Then wait until the site has been rebuilt, and show the real page

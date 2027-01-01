@@ -438,7 +438,9 @@ dialog.search::backdrop { background: rgba(36, 28, 44, 0.45); }
 body.editing-page .edit-open { visibility: hidden; }
 .edit-title { font-weight: 700; }
 .edit-bar { display: flex; flex-wrap: wrap; gap: 0.5em; align-items: center; padding: 0.7em 0.9em; border-top: 1px solid var(--line); }
-.edit-bar .other { padding: 0.5em 0.9em; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+.edit-pass { display: flex; flex-wrap: wrap; gap: 0.3em 0.7em; align-items: center; margin: 0 0 0.8em; color: var(--muted); font-size: 0.85em; }
+.edit-pass .other { font: inherit; font-weight: 600; cursor: pointer; }
+.edit-pass .other, .edit-bar .other { padding: 0.5em 0.9em; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
 .edit-card { margin: 0 0 0.8em; padding: 0.6em 0.8em; border: 1px solid var(--line); border-radius: 10px; }
 .edit-card h4 { margin: 0 0 0.4em; font-size: 0.95em; }
 .edit-card ul { margin: 0; padding-left: 1.3em; }
