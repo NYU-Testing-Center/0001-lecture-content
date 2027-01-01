@@ -111,7 +111,10 @@
   var payload = JSON.parse(document.getElementById("original").textContent);
   var original = payload.code;
   var isSQL = payload.lang === "sql";
-  var key = "nb2pages:" + body.dataset.page + (isSQL ? ":sql" : "");
+  // The key includes a hash of the slide's own code, so that a saved edit of an older example
+  // doesn't turn up after the slide gets a new one.
+  for (var hash = 5381, h = 0; h < original.length; h++) hash = (hash * 33 ^ original.charCodeAt(h)) >>> 0;
+  var key = "nb2pages:" + body.dataset.page + (isSQL ? ":sql" : "") + ":" + hash.toString(36);
   var saved = null;
   // A solution copied into the box (instructor only) is never saved, so it can't turn up on a later visit.
   var mayKeep = !payload.unsaved && !/[?&]preview=/.test(location.search);  // nor in the page editor's preview (edit.js)
