@@ -182,8 +182,10 @@ def build_pages(cells):
 
 # Minutes, fitted to how long the Fall 2026 classes took per lecture (DMA and CS 1 class log).
 # They are averages, so a single slide can easily be off by a few minutes.
+# On January 1, 2027, the slides got more explanation and fewer pages, with the same content to teach. MIN_PER_100_WORDS
+# went from 2.87 to 2.38, which keeps the total for all of the lectures the same in both courses.
 MIN_PER_SLIDE = 0.87
-MIN_PER_100_WORDS = 2.87
+MIN_PER_100_WORDS = 2.38
 MIN_PER_EXERCISE = 7.5   # when the slide doesn't say how long the exercise takes
 EXERCISE_LINK = re.compile(r"/assessment/\d+#(\d+)")
 EXERCISE_ROW = re.compile(r"^\|.*/assessment/\d+#(\d+).*\|\s*(\d+)\s*\|\s*$", re.M)
