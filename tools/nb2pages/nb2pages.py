@@ -196,22 +196,22 @@ def slide_minutes(pages):
 
     An exercise page takes the time it states ("*3 minutes*"). A table that lists exercises
     takes the sum of its Minutes column, without the exercises that have a page of their own.
-    A page marked "**Optional** · ..." or "*Extra reading (optional)*" takes no class time.
+    A page marked "*Read this on your own*" takes no class time.
     """
     texts = ["\n".join(p["md"]) for p in pages]
     rows = [dict(EXERCISE_ROW.findall(t)) for t in texts]
     listed = {k: int(m) for row in rows for k, m in row.items()}
     own_page = {k for t, row in zip(texts, rows) if not row for k in EXERCISE_LINK.findall(t)}
     minutes = []
-    reading = False  # optional reading, and the slides that continue it
+    reading = False  # reading for home, and the slides that continue it
     for page, text, row in zip(pages, texts, rows):
         here = set(EXERCISE_LINK.findall(text))
         stated = re.search(r"^(?:\*\*Required\*\* · )?\*(\d+) minutes?\*\s*$", text, re.M)
         planned = re.search(r'data-minutes="(\d+)"', text)  # a review question: the time isn't shown on the slide
-        marked = bool(re.search(r"^\*Extra reading \(optional\)\*\s*$", text, re.M))
+        marked = bool(re.search(r"^\*Read this on your own\*\s*$", text, re.M))
         # a label on a titled slide covers the slides that continue it; on one of those, only that slide
         reading = reading if page.get("cont", False) else marked
-        if marked or reading or re.search(r"^\*\*Optional\*\* · |^## Image Credits\s*$", text, re.M):
+        if marked or reading or re.search(r"^## Image Credits\s*$", text, re.M):
             minutes.append(0)  # students do it on their own
         elif planned:
             minutes.append(int(planned.group(1)))
@@ -590,7 +590,7 @@ def meetings_html(sections, n=None):
     return f'<ul class="meetings">{"".join(rows)}</ul>\n' if rows else ""
 
 
-def lecture_index_html(pages, lecture_title, meetings=""):
+def lecture_index_html(pages, lecture_title, meetings="", n_exercises=0):
     items = "\n".join(
         f'<li><a href="page-{i:02d}.html">{html.escape(p["title"])}'
         f'{" <span class=muted>(continued)</span>" if p["cont"] else ""}</a>'
@@ -612,7 +612,7 @@ def lecture_index_html(pages, lecture_title, meetings=""):
 <p class="muted"><a href="../index.html">&larr; All lectures</a></p>
 <h1>{html.escape(lecture_title)}</h1>
 {meetings}{start}
-<p class="muted times">The time next to each slide is a rough estimate of when it starts, counted from the start of the lecture.</p>
+<p class="muted times">The time next to each slide is a rough estimate of when it starts, counted from the start of the lecture.{" This lecture has " + exercise_count(n_exercises) + "." if n_exercises else ""}</p>
 <ol>
 {items}
 </ol>
@@ -699,7 +699,12 @@ def day(iso):
     return f"{d:%a}, {d:%b} {d.day}"
 
 
+EXERCISES = {}  # lecture folder -> how many exercises it has
 SLIDES_END = {}  # lecture folder -> minutes from the start to the end of its last slide that isn't an exercise
+
+
+def exercise_count(n):
+    return f"{n} required lecture exercise{'' if n == 1 else 's'}"
 
 
 def timeline_html(lectures, schedule, readings=None):
@@ -714,7 +719,8 @@ def timeline_html(lectures, schedule, readings=None):
         slides_end = SLIDES_END.get(slug) if schedule.get("show_slides_end") and slug.startswith("lecture-") else None
         return (f'<a href="{slug}/index.html">{html.escape(title)}</a>'
                 + (f' <span class="muted">{clock(minutes)}'
-                   + (f" &middot; lecture material ends at {clock(slides_end)}" if slides_end and clock(slides_end) != clock(minutes) else "") + "</span>" if minutes else ""))
+                   + (f" &middot; lecture material ends at {clock(slides_end)}" if slides_end and clock(slides_end) != clock(minutes) else "")
+                   + (f" &middot; {exercise_count(EXERCISES[slug])}" if EXERCISES.get(slug) else "") + "</span>" if minutes else ""))
 
     undated, last = [], None
     for slug, title, n_pages, minutes in lectures:
@@ -778,8 +784,8 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None,
         contact += f'<div class="contact"><b>Course assistants</b>{assistants_html()}</div>\n'
     note = ('<p class="muted times">All dates are tentative. Homework is due on Sundays. You take quizzes, retakes and the final exam in the testing '
             'center, at a time you book in PrairieTest. Each quiz covers the homework with the same number. The time next to each lecture '
-            'is a rough estimate that includes the exercises, and we may not finish all of them in class.'
-            + (" Where a second time is shown, the lecture material ends then, and the exercises after it can be done later if we run out of time."
+            'is a rough estimate that includes the required lecture exercises. We may not finish all of them in class: do the rest on your own that week.'
+            + (" Where a second time is shown, the lecture material ends then, and the rest are exercises."
                if schedule.get("show_slides_end") else "")
             + (" " + html.escape(schedule["note"]) if schedule.get("note") else "")
             + (" Watch each module's videos before you take its quiz on Brightspace. Module quizzes are due on Tuesdays at 11:59 PM."
@@ -915,6 +921,7 @@ def build_lecture(nb_path, out_dir):
         elapsed += m
         if "data-exercise=" not in "\n".join(p["md"]):
             slides_end = elapsed
+    n_exercises = sum(len(set(re.findall(r'data-exercise="([^"]+)"', "\n".join(p["md"])))) for p in pages)
     code_pages = [k for k, p in enumerate(pages) if p["code"] is not None]
     chunks = [pages[k]["code"] for k in code_pages]
     infos, deps, import_lines = dependencies(chunks, nb_dir)
@@ -974,12 +981,12 @@ def build_lecture(nb_path, out_dir):
         with open(os.path.join(out_dir, f"page-{i:02d}.html"), "w", encoding="utf-8") as fh:
             fh.write(page_html(i, len(pages), p, title, slug, meetings))
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as fh:
-        fh.write(lecture_index_html(pages, title, meetings))
+        fh.write(lecture_index_html(pages, title, meetings, 0 if slug == "review" else n_exercises))
 
     n_cells = sum(1 for c in cells if c["cell_type"] == "code" and src(c).strip() and not is_colab_setup(src(c)))
     assert len(code_pages) == n_cells, "every code cell should land on exactly one page"
     stats = {
-        "pages": len(pages), "minutes": elapsed, "slides_end": slides_end, "code": len(code_pages),
+        "pages": len(pages), "minutes": elapsed, "slides_end": slides_end, "exercises": n_exercises, "code": len(code_pages),
         "with_setup": sum(1 for d in deps if d),
         "sql": sum(1 for k in code_pages if pages[k]["run"].get("lang") == "sql"),
         "unsupported": sum(1 for k in code_pages if pages[k]["run"]["unsupported"]),
@@ -1082,6 +1089,7 @@ def main():
                 title, st = build_lecture(os.path.join(source, f), os.path.join(out, slug))
                 lectures.append((slug, title, st["pages"], st["minutes"]))
                 SLIDES_END[slug] = st.get("slides_end")
+                EXERCISES[slug] = 0 if slug == "review" else st.get("exercises", 0)
                 print(f"{slug}: {st['pages']} pages, {st['code']} code, {st['sql']} as SQL"
                       f" ({st['with_setup']} reuse earlier code, {st['unsupported']} can't run in a browser)")
         schedule = schedule_for(source)

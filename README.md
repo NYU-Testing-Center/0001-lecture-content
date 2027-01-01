@@ -147,10 +147,10 @@ code you can run.
 notebook broken into steps, one per slide. These are meant to be run: press `→`
 through them like any other slide.
 
-**In-class exercises** — an amber card marked 🧪 `IN-CLASS EXERCISE`:
+**Required lecture exercises** — an amber card marked 🧪 `REQUIRED LECTURE EXERCISE`:
 
 ```
-🧪 IN-CLASS EXERCISE
+🧪 REQUIRED LECTURE EXERCISE
 Exercise: Skiing Weather
 
 Exercise link:  <PrairieLearn URL here>
