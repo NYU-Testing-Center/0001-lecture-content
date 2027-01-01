@@ -432,3 +432,26 @@ dialog.search::backdrop { background: rgba(36, 28, 44, 0.45); }
 .found .piece.src { font-family: Menlo, Consolas, monospace; font-size: 0.68em; }
 .found mark { background: #ffe9a8; color: inherit; border-radius: 2px; }
 @media (max-width: 600px) { header { gap: 0.7em; } header .home { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } dialog.search { margin-top: 12px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); } .find-box kbd { display: none; } }
+
+/* Modify this page (edit.js), for the instructor only */
+.edit-open:not(.in-row) { position: fixed; right: 1em; bottom: 1em; z-index: 15; font-family: inherit; font-size: 15px; cursor: pointer; background: #fff; }
+body.editing-page .edit-open { visibility: hidden; }
+.edit-title { font-weight: 700; }
+.edit-bar { display: flex; flex-wrap: wrap; gap: 0.5em; align-items: center; padding: 0.7em 0.9em; border-top: 1px solid var(--line); }
+.edit-bar .other { padding: 0.5em 0.9em; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+.edit-card { margin: 0 0 0.8em; padding: 0.6em 0.8em; border: 1px solid var(--line); border-radius: 10px; }
+.edit-card h4 { margin: 0 0 0.4em; font-size: 0.95em; }
+.edit-card ul { margin: 0; padding-left: 1.3em; }
+.edit-diff { margin: 0 0 0.6em; padding: 0.5em; max-height: 20em; overflow: auto; border-radius: 6px; background: #f7f5fa; font: 13px/1.5 Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.edit-diff del, .edit-diff ins { text-decoration: none; }
+.edit-diff del { background: #fde2e2; color: #8a1c22; }
+.edit-diff del b { background: #f6b5b8; font-weight: inherit; }
+.edit-diff ins { background: #dff5e3; color: #11602a; }
+.edit-diff ins b { background: #a9e2b5; font-weight: inherit; }
+.edit-out { margin: 0.3em 0; padding: 0.5em; max-height: 14em; overflow: auto; border: 1px solid var(--line); border-radius: 6px; font: 13px/1.45 Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.edit-out img { display: block; max-width: 100%; }
+.edit-out table { border-collapse: collapse; white-space: normal; font-size: 12px; }
+.edit-out td, .edit-out th { padding: 2px 6px; border: 1px solid var(--line); }
+.edit-ok { color: #157a33; }
+.edit-draft { position: sticky; top: 0; z-index: 30; padding: 0.4em 1em; background: #fff3c4; color: #5c4300; text-align: center; font-size: 16px; font-weight: 600; }
+@media print { .edit-open, .edit-draft { display: none; } }

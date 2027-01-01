@@ -114,7 +114,8 @@
   var key = "nb2pages:" + body.dataset.page + (isSQL ? ":sql" : "");
   var saved = null;
   // A solution copied into the box (instructor only) is never saved, so it can't turn up on a later visit.
-  var keep = !payload.unsaved, setup = payload.setup;
+  var mayKeep = !payload.unsaved && !/[?&]preview=/.test(location.search);  // nor in the page editor's preview (edit.js)
+  var keep = mayKeep, setup = payload.setup;
   if (keep) try { saved = localStorage.getItem(key); } catch (e) {}
 
   // The editor is part of the site (vendor.py puts it there). Its worker needs a full address.
@@ -171,7 +172,7 @@
     markEdited();
 
     resetBtn.addEventListener("click", function () {
-      keep = !payload.unsaved;
+      keep = mayKeep;
       payload.setup = setup;
       editor.setValue(original);
       editor.focus();

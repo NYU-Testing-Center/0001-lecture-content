@@ -141,15 +141,15 @@ def localize_cells(cells, nb_dir):
 
 def build_pages(cells):
     pages = []
-    cur = {"md": [], "code": None}
+    cur = {"md": [], "code": None, "cells": []}   # cells: their places in the notebook, for the page editor
 
     def flush():
         nonlocal cur
         if cur["md"] or cur["code"] is not None:
             pages.append(cur)
-        cur = {"md": [], "code": None}
+        cur = {"md": [], "code": None, "cells": []}
 
-    for c in cells:
+    for k, c in enumerate(cells):
         text = src(c)
         if c["cell_type"] == "markdown":
             if slide_type(c) == "skip" or text.lstrip().startswith("<style"):
@@ -157,12 +157,14 @@ def build_pages(cells):
             if slide_type(c) == "slide" or cur["code"] is not None:
                 flush()
             cur["md"].append(text)
+            cur["cells"].append(k)
         elif c["cell_type"] == "code":
             if not text.strip() or is_colab_setup(text):
                 continue
             if cur["code"] is not None:
                 flush()
             cur["code"] = text.rstrip("\n")
+            cur["cells"].append(k)
     flush()
 
     last = None
@@ -533,6 +535,7 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
 <script src="../assets/pages.js"></script>
 <script src="../assets/account.js" defer></script>
 <script src="../assets/search.js" defer></script>
+<script src="../assets/edit.js" defer></script>
 <script src="../assets/solutions.js" defer></script>
 {'<script src="../assets/browse.js" defer></script>' if p.get("browse") else ''}
 <script src="../assets/chat.js" defer></script>
@@ -583,6 +586,7 @@ def lecture_index_html(pages, lecture_title, meetings=""):
 <script src="../assets/pages.js"></script>
 <script src="../assets/account.js" defer></script>
 <script src="../assets/search.js" defer></script>
+<script src="../assets/edit.js" defer></script>
 </body>
 </html>
 """
@@ -644,6 +648,7 @@ def single_page_html(cells, title, schedule=None):
 </main>
 <script src="../assets/account.js" defer></script>
 <script src="../assets/search.js" defer></script>
+<script src="../assets/edit.js" defer></script>
 </body>
 </html>
 """
@@ -769,6 +774,7 @@ def course_index_html(course, lectures, see_also=(), subtitle="", schedule=None,
 {see_also_html}</main>
 <script src="assets/account.js" defer></script>
 <script src="assets/search.js" defer></script>
+<script src="assets/edit.js" defer></script>
 </body>
 </html>
 """
@@ -980,7 +986,7 @@ def copy_assets(web_root, needs_cal_housing=False, source=""):
         if os.path.isdir(name):
             shutil.rmtree(at, ignore_errors=True)
             shutil.copytree(name, at, ignore=shutil.ignore_patterns(".*"))
-    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js", "browse.js", "browse.py", "chat.js", "search.js", "turtle.js", "turtle.py"):
+    for name in ("pages.css", "pages.js", "runner.js", "account.js", "solutions.js", "graph.js", "browse.js", "browse.py", "chat.js", "edit.js", "search.js", "turtle.js", "turtle.py"):
         shutil.copy(os.path.join(HERE, name), os.path.join(assets, name))
     # Answers to the Cypher queries on the slides, shown while the Neo4j server is off (graph.js)
     answers = os.path.join(source if os.path.isdir(source) else os.path.dirname(source), "neo4j-saved.json")
