@@ -221,6 +221,15 @@ nav.top { padding: 0.9em 1.4em 0; }
 .slide header { background: var(--slide); }
 .slide header .count { opacity: 1; }
 .slide .btn { border-color: var(--slide); color: var(--slide); }
+/* An answer to reveal in class: <details class="answer"><summary>Show ...</summary>...</details> */
+details.answer { margin: 1em 0; }
+details.answer > summary {
+  display: inline-block; cursor: pointer; list-style: none; font-weight: 700; font-size: 0.85em;
+  padding: 0.5em 1.1em; border-radius: 8px; border: 2px solid var(--slide, var(--violet)); color: var(--slide, var(--violet));
+}
+details.answer > summary::-webkit-details-marker { display: none; }
+details.answer > summary::before { content: "\25B8\00A0"; }
+details.answer[open] > summary::before { content: "\25BE\00A0"; }
 .slide .btn.primary { background: var(--slide); color: #fff; }
 .slide .btn:hover { background: var(--slide); color: #fff; filter: brightness(0.8); }
 
