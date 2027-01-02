@@ -498,6 +498,22 @@ def ide_html(p):
     return f'<p class="ide" data-db="{html.escape(",".join(names))}" hidden></p>'
 
 
+def find_neighbors(source, files):
+    """Fill NEIGHBORS: for each lecture, the (slug, title) before and after it. Readings are a series of their own."""
+    for kind in ("lecture", "reading"):
+        series = sorted((int(m.group(1)), f) for f in files for m in [re.match(kind + r"-(\d+)", f)] if m)
+        items = [(re.match(kind + r"-\d+", f).group(0), lecture_title_for(os.path.join(source, f))) for _, f in series]
+        for k, (slug, _) in enumerate(items):
+            NEIGHBORS[slug] = (items[k - 1] if k else None, items[k + 1] if k + 1 < len(items) else None)
+
+
+def neighbor_link(other, word, css, left="", right=""):
+    """A button to the first slide of the lecture before or after this one, with its title as the tooltip."""
+    slug, title = other
+    what = "lecture" if slug.startswith("lecture") else "AI lecture" if title.startswith("AI ") else "reading"
+    return f'<a class="{css}" href="../{slug}/page-01.html" title="{html.escape(title)}">{left}{word} {what}{right}</a>'
+
+
 def page_html(i, n, p, lecture_title, slug, meetings=""):
     prev_link = f"page-{i-1:02d}.html" if i > 1 else "index.html"
     next_link = f"page-{i+1:02d}.html" if i < n else "index.html"
@@ -547,8 +563,16 @@ def page_html(i, n, p, lecture_title, slug, meetings=""):
   <div id="out" class="out"></div>
 </div>
 <script type="application/json" id="original">{payload}</script>"""
-    nav_html = (f'<nav>\n  <a class="btn" href="{prev_link}">&larr; {"Previous" if i > 1 else "Contents"}</a>\n'
-                    f'  <a class="btn primary" href="{next_link}">{"Next" if i < n else "Contents"} &rarr;</a>\n</nav>')
+    before, after = NEIGHBORS.get(slug, (None, None))
+    back = f'<a class="btn" href="{prev_link}">&larr; {"Previous" if i > 1 else "Contents"}</a>'
+    on = f'<a class="btn primary" href="{next_link}">{"Next" if i < n else "Contents"} &rarr;</a>'
+    if i == 1 and before:
+        back = ('<span class="pair">' + neighbor_link(before, "Previous", "btn", left="&larr; ")
+                + '<a class="btn" href="index.html">Contents</a></span>')
+    if i == n and after:
+        on = ('<span class="pair"><a class="btn" href="index.html">Contents</a>'
+              + neighbor_link(after, "Next", "btn primary", right=" &rarr;") + "</span>")
+    nav_html = f"<nav>\n  {back}\n  {on}\n</nav>"
     lecture_no = int((re.search(r"\d+", slug) or [0])[0])
     color = SLIDE_COLORS[(i - 1 + 5 * lecture_no) % len(SLIDE_COLORS)]
     ide = ide_html(p) if IDE_DATABASES else ""
@@ -719,6 +743,7 @@ def day(iso):
 
 
 EXERCISES = {}  # lecture folder -> how many exercises it has
+NEIGHBORS = {}   # "lecture-02": the (slug, title) of the lecture before it and after it, or None (see find_neighbors)
 SLIDES_END = {}  # lecture folder -> minutes from the start to the end of its last slide that isn't an exercise
 
 
@@ -1105,6 +1130,7 @@ def main():
     if os.path.isdir(source):
         lectures = []
         shutil.rmtree(os.path.join(out, "assets", "browse"), ignore_errors=True)
+        find_neighbors(source, [f for f in os.listdir(source) if f.endswith(".ipynb")])
         for f in sorted(os.listdir(source)):
             if re.match(r"((lecture|reading)-\d+.*|syllabus|review|project)\.ipynb$", f):
                 slug = re.match(r"(lecture|reading)-\d+|syllabus|review|project", f).group(0)
