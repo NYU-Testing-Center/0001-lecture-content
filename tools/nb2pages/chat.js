@@ -1,4 +1,4 @@
-// "Ask about this slide" and "Give feedback", in the row between Previous and Next. The questions go to our own
+// "Ask a chatbot about this slide" and "Give feedback", in the row between Previous and Next. The questions go to our own
 // server (/chat/), which adds the text of the slides and passes them to NYU's AI service. Nothing is shown where
 // that server isn't there (a local preview, or someone who isn't signed in).
 (function () {
@@ -80,7 +80,7 @@
 
   function build() {
     panel = el("aside", "chat");
-    panel.setAttribute("aria-label", "Ask about this slide, or give feedback");
+    panel.setAttribute("aria-label", "Ask a chatbot about this slide, or give feedback");
     var head = el("div", "chat-head"), tabs = {}, views = {};
     ["ask", "feedback"].forEach(function (k) {
       tabs[k] = button("", k === "ask" ? "Ask" : "Feedback", function () { panel.show(k); });
@@ -172,7 +172,7 @@
       canAsk = s.ask; instructor = s.instructor;
       var box = el("div", "chat-open");
       function add(k, text) { box.appendChild(button("btn", text, function (e) { opener = e.currentTarget; if (!panel) build(); panel.show(k); })); }
-      if (canAsk) add("ask", "Ask about this slide");
+      if (canAsk) add("ask", "Ask a chatbot about this slide");
       add("feedback", "Give feedback");
       row.insertBefore(box, row.lastElementChild);
     }).catch(function () {});
